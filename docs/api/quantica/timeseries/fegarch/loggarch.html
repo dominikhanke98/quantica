@@ -136,7 +136,7 @@ of this data/model, not a port defect.</p>
                     <div class="attr function">
             
         <span class="def">def</span>
-        <span class="name">fit_loggarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span></span><span class="return-annotation">) -> <span class="n"><a href="../fegarch.html#GarchFit">quantica.timeseries.fegarch.GarchFit</a></span>:</span></span>
+        <span class="name">fit_loggarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">include_mean</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></span><span class="return-annotation">) -> <span class="n"><a href="../fegarch.html#GarchFit">quantica.timeseries.fegarch.GarchFit</a></span>:</span></span>
 
         
     </div>
@@ -152,6 +152,9 @@ The return series.</li>
 <li><strong>cond_dist</strong> (str, optional):
 One of the eight fEGarch distribution codes (default <code>"norm"</code>). Only <code>"norm"</code> is
 validated in this phase (see the module note on the distribution seam).</li>
+<li><strong>include_mean</strong> (bool, optional):
+Fit a constant mean (default <code>True</code>). <code>False</code> fixes \( \mu = 0 \), drops it, and
+skips rescaling — the zero-mean semiparametric path on the de-scaled returns.</li>
 </ul>
 
 <h6 id="returns">Returns</h6>

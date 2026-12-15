@@ -123,6 +123,9 @@
                                 <a class="function" href="#ConditionalDistribution.abs_moment">abs_moment</a>
                         </li>
                         <li>
+                                <a class="function" href="#ConditionalDistribution.news_moment">news_moment</a>
+                        </li>
+                        <li>
                                 <a class="function" href="#ConditionalDistribution.mean_log_sq">mean_log_sq</a>
                         </li>
                         <li>
@@ -546,6 +549,7 @@ kurtosis); <code>a(1)</code> feeds the Fernández--Steel skew standardization.</
                 <dd id="AverageLaplace.param_start" class="variable"><a href="#ConditionalDistribution.param_start">param_start</a></dd>
                 <dd id="AverageLaplace.pdf" class="function"><a href="#ConditionalDistribution.pdf">pdf</a></dd>
                 <dd id="AverageLaplace.sample" class="function"><a href="#ConditionalDistribution.sample">sample</a></dd>
+                <dd id="AverageLaplace.news_moment" class="function"><a href="#ConditionalDistribution.news_moment">news_moment</a></dd>
                 <dd id="AverageLaplace.mean_signed_log_modulus" class="function"><a href="#ConditionalDistribution.mean_signed_log_modulus">mean_signed_log_modulus</a></dd>
                 <dd id="AverageLaplace.expected_shortfall" class="function"><a href="#ConditionalDistribution.expected_shortfall">expected_shortfall</a></dd>
 
@@ -725,6 +729,58 @@ Sensible starting values for each shape parameter.</li>
 <p>Needed by the EGARCH-family \( g(\eta) \) centering (and the Fernández-Steel skew). The
 symmetric bases override this in closed form and the FS-skew wrapper by quadrature; the bare
 base (no such distribution exists in the registry) raises.</p>
+</div>
+
+
+                            </div>
+                            <div id="ConditionalDistribution.news_moment" class="classattr">
+                                <div class="attr function">
+            
+        <span class="def">def</span>
+        <span class="name">news_moment</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="bp">self</span>,</span><span class="param">	<span class="n">delta</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">gamma</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">params</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></span><span class="return-annotation">) -> <span class="nb">float</span>:</span></span>
+
+        
+    </div>
+    <a class="headerlink" href="#ConditionalDistribution.news_moment"></a>
+    
+            <div class="docstring"><p>APARCH news moment \( \kappa(\delta, \gamma) = E[(|z| - \gamma z)^\delta] \).</p>
+
+<p>The moment that turns the APARCH-family <strong>multi-step</strong> forecast into a linear
+\( \sigma^\delta \) recursion (spec-notes §33): for a future lag
+\( E_t[(|\varepsilon| - \gamma\varepsilon)^\delta] = E_t[\sigma^\delta]\,\kappa \), so the
+iterated forecast has reduced persistence \( \phi_1\kappa + \beta_1 \). Since
+\( |\gamma| &lt; 1 \) the kernel base \( |z|(1 - \gamma\operatorname{sign} z) \) is
+non-negative, so the fractional power is real.</p>
+
+<h6 id="parameters">Parameters</h6>
+
+<ul>
+<li><strong>delta</strong> (float):
+The APARCH power \( \delta &gt; 0 \).</li>
+<li><strong>gamma</strong> (float):
+The APARCH asymmetry \( |\gamma| &lt; 1 \).</li>
+<li><strong>params</strong> (sequence of float or None, optional):
+The distribution's shape parameters (default <code><a href="#ConditionalDistribution.param_start">param_start</a></code>).</li>
+</ul>
+
+<h6 id="returns">Returns</h6>
+
+<ul>
+<li><strong>float</strong>: The news moment \( \kappa(\delta, \gamma) = E[(|z| - \gamma z)^\delta] \).</li>
+</ul>
+
+<h6 id="notes">Notes</h6>
+
+<p>Computed by <strong>full numerical quadrature of</strong> \( (|z| - \gamma z)^\delta \) for <em>every</em>
+\( \delta \) — including the fixed powers — over the validated standardized density (the
+same <code>_moment_by_quadrature()</code> the EGF centering moments use). The reconstruction gate
+(spec-notes §33.3) established that fEGarch integrates the whole kernel numerically even at
+\( \delta = 1, 2 \): the mathematically-equal closed forms (\( \delta = 1 \):
+\( E|z| \); \( \delta = 2 \): \( (1+\gamma^2) - 2\gamma E[z|z|] \)) <em>diverge</em> from
+fEGarch's integral by <code>~1e-13</code>; this full quadrature matches it to machine precision
+for the symmetric bases (to the R↔SciPy quadrature floor for the FS-skew laws). So it is the
+faithful single path — GJR and TGARCH are the \( \delta = 2 \) / \( \delta = 1 \)
+specializations of it, not a closed-form fork.</p>
 </div>
 
 
@@ -1056,6 +1112,7 @@ it is identically <code>0</code>.</p>
                                     <div><dt><a href="#ConditionalDistribution">ConditionalDistribution</a></dt>
                                 <dd id="FernandezSteelSkew.pdf" class="function"><a href="#ConditionalDistribution.pdf">pdf</a></dd>
                 <dd id="FernandezSteelSkew.sample" class="function"><a href="#ConditionalDistribution.sample">sample</a></dd>
+                <dd id="FernandezSteelSkew.news_moment" class="function"><a href="#ConditionalDistribution.news_moment">news_moment</a></dd>
                 <dd id="FernandezSteelSkew.expected_shortfall" class="function"><a href="#ConditionalDistribution.expected_shortfall">expected_shortfall</a></dd>
 
             </div>
@@ -1225,6 +1282,7 @@ normal, \( \nu &lt; 2 \) is heavier-tailed, \( \nu &gt; 2 \) thinner. Implemente
                                     <div><dt><a href="#ConditionalDistribution">ConditionalDistribution</a></dt>
                                 <dd id="GeneralizedError.pdf" class="function"><a href="#ConditionalDistribution.pdf">pdf</a></dd>
                 <dd id="GeneralizedError.sample" class="function"><a href="#ConditionalDistribution.sample">sample</a></dd>
+                <dd id="GeneralizedError.news_moment" class="function"><a href="#ConditionalDistribution.news_moment">news_moment</a></dd>
                 <dd id="GeneralizedError.mean_signed_log_modulus" class="function"><a href="#ConditionalDistribution.mean_signed_log_modulus">mean_signed_log_modulus</a></dd>
                 <dd id="GeneralizedError.expected_shortfall" class="function"><a href="#ConditionalDistribution.expected_shortfall">expected_shortfall</a></dd>
 
@@ -1383,6 +1441,7 @@ elementary form \( \mathrm{ES}_\eta(\alpha) = -\phi(q)/(1-\alpha) \) with
                 <dd id="Normal.param_start" class="variable"><a href="#ConditionalDistribution.param_start">param_start</a></dd>
                 <dd id="Normal.pdf" class="function"><a href="#ConditionalDistribution.pdf">pdf</a></dd>
                 <dd id="Normal.sample" class="function"><a href="#ConditionalDistribution.sample">sample</a></dd>
+                <dd id="Normal.news_moment" class="function"><a href="#ConditionalDistribution.news_moment">news_moment</a></dd>
                 <dd id="Normal.mean_signed_log_modulus" class="function"><a href="#ConditionalDistribution.mean_signed_log_modulus">mean_signed_log_modulus</a></dd>
 
             </div>
@@ -1552,6 +1611,7 @@ elementary form \( \mathrm{ES}_\eta(\alpha) = -\phi(q)/(1-\alpha) \) with
                                     <div><dt><a href="#ConditionalDistribution">ConditionalDistribution</a></dt>
                                 <dd id="StudentT.pdf" class="function"><a href="#ConditionalDistribution.pdf">pdf</a></dd>
                 <dd id="StudentT.sample" class="function"><a href="#ConditionalDistribution.sample">sample</a></dd>
+                <dd id="StudentT.news_moment" class="function"><a href="#ConditionalDistribution.news_moment">news_moment</a></dd>
                 <dd id="StudentT.mean_signed_log_modulus" class="function"><a href="#ConditionalDistribution.mean_signed_log_modulus">mean_signed_log_modulus</a></dd>
                 <dd id="StudentT.expected_shortfall" class="function"><a href="#ConditionalDistribution.expected_shortfall">expected_shortfall</a></dd>
 

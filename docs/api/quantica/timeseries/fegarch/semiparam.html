@@ -84,6 +84,9 @@
                                 <a class="variable" href="#SemiparametricFit.model">model</a>
                         </li>
                         <li>
+                                <a class="variable" href="#SemiparametricFit.cond_dist">cond_dist</a>
+                        </li>
+                        <li>
                                 <a class="variable" href="#SemiparametricFit.bwidth">bwidth</a>
                         </li>
                 </ul>
@@ -145,7 +148,7 @@ uniform, <code>mu=1</code> Epanechnikov \( \tfrac34(1-u^2) \), <code>mu=2</code>
 \( \tfrac{15}{16}(1-u^2)^2 \), <code>mu=3</code> triweight \( \tfrac{35}{32}(1-u^2)^3 \) (matching
 fEGarch's <code>locpol_spec</code> <code>kernel_order</code>). The normalization cancels in the weighted least
 squares, so the unnormalized \( (1-u^2)^{\mu} \) is used directly.</li>
-<li><strong>Estimator</strong>: with \( m = \lfloor n b \rfloor \) the bandwidth in points, at each \( t \)
+<li><strong>Estimator</strong>: with \( m = \mathrm{round}(n b) \) the bandwidth in points, at each \( t \)
 fit a
 degree-<code>p</code> polynomial in the index offset \( d_i = i - t \) by weighted least squares with
 weights \( K(d_i / s) \), and take the fitted intercept as \( \hat m(x_t) \). The kernel scale
@@ -253,7 +256,10 @@ The zero-mean parametric EGF parameters (<code>omega_sig, phi1, kappa, gamma</co
 <li><strong>loglikelihood</strong> (float):
 The parametric-stage maximized log-likelihood (on \( \hat r_t \)).</li>
 <li><strong>model</strong> (str):
-The parametric EGF model (<code>"egarch"</code> or <code>"fiegarch"</code>).</li>
+The inner model fit to the de-scaled returns (one of the 16 <code>_INNER_FITTERS</code> keys).</li>
+<li><strong>cond_dist</strong> (str):
+The conditional distribution of the inner fit (e.g. <code>"norm"</code>, <code>"std"</code>, <code>"sstd"</code>) --
+recorded so the forecast (spec-notes §38) can rebuild the inner fit's innovation law.</li>
 <li><strong>bwidth</strong> (float):
 The fixed relative bandwidth used for the scale.</li>
 </ul>
@@ -263,7 +269,7 @@ The fixed relative bandwidth used for the scale.</li>
                             <div id="SemiparametricFit.__init__" class="classattr">
                                 <div class="attr function">
             
-        <span class="name">SemiparametricFit</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">mu</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">c_t</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">scale</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="n">parametric_vol</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="n">total_vol</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="n">pars</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>,</span><span class="param">	<span class="n">loglikelihood</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="nb">str</span>,</span><span class="param">	<span class="n">bwidth</span><span class="p">:</span> <span class="nb">float</span></span>)</span>
+        <span class="name">SemiparametricFit</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">mu</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">c_t</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">scale</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="n">parametric_vol</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="n">total_vol</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="n">pars</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>,</span><span class="param">	<span class="n">loglikelihood</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="nb">str</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span>,</span><span class="param">	<span class="n">bwidth</span><span class="p">:</span> <span class="nb">float</span></span>)</span>
 
         
     </div>
@@ -356,6 +362,17 @@ The fixed relative bandwidth used for the scale.</li>
         
     </div>
     <a class="headerlink" href="#SemiparametricFit.model"></a>
+    
+    
+
+                            </div>
+                            <div id="SemiparametricFit.cond_dist" class="classattr">
+                                <div class="attr variable">
+            <span class="name">cond_dist</span><span class="annotation">: str</span>
+
+        
+    </div>
+    <a class="headerlink" href="#SemiparametricFit.cond_dist"></a>
     
     
 
@@ -523,7 +540,7 @@ The kernel smoothness order — a key of <code><a href="#KERNELS">KERNELS</a></c
 bisquare, 3 triweight). Default 1.</li>
 <li><strong>bandwidth</strong> (float, optional):
 The relative bandwidth \( b \in (0, 0.5) \); the bandwidth in points is
-\( m = \lfloor n b \rfloor \). Default 0.15.</li>
+\( m = \mathrm{round}(n b) \). Default 0.15.</li>
 <li><strong>boundary</strong> ({"fixed", "knn"}, optional):
 The boundary rule: <code>"fixed"</code> (smoots <code>bb=0</code>) truncates the window; <code>"knn"</code> (smoots
 <code>bb=1</code>, the default) keeps \( 2m+1 \) nearest points.</li>
@@ -550,30 +567,36 @@ short for the window.</li>
                     <div class="attr function">
             
         <span class="def">def</span>
-        <span class="name">semiparametric_fit</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s1">&#39;egarch&#39;</span><span class="p">,</span> <span class="s1">&#39;fiegarch&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="s1">&#39;egarch&#39;</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">poly_order</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>,</span><span class="param">	<span class="n">kernel_order</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>,</span><span class="param">	<span class="n">boundary_method</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s1">&#39;extend&#39;</span><span class="p">,</span> <span class="s1">&#39;shorten&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="s1">&#39;extend&#39;</span>,</span><span class="param">	<span class="n">bwidth</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span>,</span><span class="param">	<span class="n">start_pars</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></span><span class="return-annotation">) -> <span class="n"><a href="#SemiparametricFit">SemiparametricFit</a></span>:</span></span>
+        <span class="name">semiparametric_fit</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;egarch&#39;</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">poly_order</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>,</span><span class="param">	<span class="n">kernel_order</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>,</span><span class="param">	<span class="n">boundary_method</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s1">&#39;extend&#39;</span><span class="p">,</span> <span class="s1">&#39;shorten&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="s1">&#39;extend&#39;</span>,</span><span class="param">	<span class="n">bwidth</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span></span><span class="return-annotation">) -> <span class="n"><a href="#SemiparametricFit">SemiparametricFit</a></span>:</span></span>
 
         
     </div>
     <a class="headerlink" href="#semiparametric_fit"></a>
     
-            <div class="docstring"><p>Fixed-bandwidth semiparametric EGF fit (WP171 §2.2.1, all six steps).</p>
+            <div class="docstring"><p>Fixed-bandwidth semiparametric fit for <strong>any</strong> fEGarch inner model (WP171 §2.2.1, 6 steps).</p>
 
-<p>Estimates the nonparametric scale (<code><a href="#semiparametric_scale">semiparametric_scale()</a></code>, steps 1--5, machine-exact),
-then fits a <strong>zero-mean</strong> EGF model (<code>"egarch"</code>/<code>"fiegarch"</code>) to the de-scaled returns
-\( \hat r_t \) (step 6), returning the total volatility
-\( \hat\Omega = \hat s\,\tilde\sigma \) (fEGarch's <code>sigt</code>). The parametric stage reuses the
-existing EGF recursions with the mean fixed at 0 (the mean is already \( \bar y \)), so its
-fit vector is <code>(omega_sig, phi1, kappa, gamma)</code> for EGARCH (<code>+ d</code> for FIEGARCH), <strong>no</strong>
-\( \mu \). The scale is reproduced machine-exactly; the parametric fit matches fEGarch to the
-port's established fit tolerance.</p>
+<p>Estimates the nonparametric scale (<code><a href="#semiparametric_scale">semiparametric_scale()</a></code>, steps 1--5, machine-exact and
+<strong>model-/distribution-agnostic</strong> — the empirical \( \hat C_T \) depends only on the returns
+and the local-poly trend), then fits a <strong>zero-mean</strong> inner model to the de-scaled returns
+\( \hat r_t = (y_t-\bar y)/\hat s_t \) (step 6) by dispatching to that model's validated
+<code>fit_*(..., include_mean=False)</code>, returning the total volatility
+\( \hat\Omega = \hat s\,\tilde\sigma \) (fEGarch's <code>sigt</code>). The inner stage reuses the exact
+parametric fitter with the mean fixed at 0 (the mean is already \( \bar y \)), so it inherits
+that model's ALD <code>P</code>-profiling, per-iteration centering and restart logic — the semiparametric
+fit is <strong>scale (machine-exact) ⊕ the already-validated parametric fit</strong>. Any of the 16 inner
+models (<code>_INNER_FITTERS</code>) is accepted.</p>
 
 <div class="alert note">
 
 <p><strong>Automatic bandwidth is not implemented</strong> (<code>bwidth=None</code> raises): it needs the Bühlmann
 (1996) + Feng-Heiler (2009) machinery, unavailable in <code>literature/</code>. Supply a fixed
-<code>bwidth</code> in <code>(0, 0.5)</code>. <strong>FIEGARCH is multimodal</strong> (Phase-4 weak-identification): from
-the default start the fit may land in a \( d \approx 0 \) basin; pass <code>start_pars</code> to
-target a specific basin. EGARCH is well-identified.</p>
+<code>bwidth</code> in <code>(0, 0.5)</code>. The supported conditional-distribution surface per model
+inherits the parametric fits' finding-3 drops (e.g. the Type-I EGF family drops the
+continuous-<code>df</code> <code>std</code>/<code>sstd</code>); on the near-normal de-scaled residuals the
+<code>df</code> is even more weakly identified, so the variance-recursion family's <code>std</code>/<code>sstd</code>
+fits can climb the flat <code>df</code> ridge past fEGarch's finite-<code>df</code> stall — an optimizer
+divergence, not a defect (see <code>docs/fegarch-spec-notes.md</code>). Forecasting-with-scale and
+dual-mean composition are deferred follow-ons.</p>
 
 </div>
 
@@ -582,31 +605,30 @@ target a specific basin. EGARCH is well-identified.</p>
 <ul>
 <li><strong>returns</strong> (ndarray, shape (n,)):
 The return series.</li>
-<li><strong>model</strong> ({"egarch", "fiegarch"}, optional):
-The parametric EGF model for the de-scaled returns. Default <code>"egarch"</code>.</li>
+<li><strong>model</strong> (str, optional):
+The inner model fit to the de-scaled returns — a key of <code>_INNER_FITTERS</code> (one of the
+16 fEGarch models). Default <code>"egarch"</code>.</li>
 <li><strong>cond_dist</strong> (str, optional):
-The conditional distribution; only <code>"norm"</code> is supported (the committed fixtures).</li>
+The conditional distribution (any the inner model's fitter accepts). Default <code>"norm"</code>.</li>
 <li><strong>poly_order, kernel_order</strong> (int, optional):
 The local-polynomial order and kernel smoothness for the scale (default 1, 1).</li>
 <li><strong>boundary_method</strong> ({"extend", "shorten"}, optional):
 The scale boundary method (default <code>"extend"</code>).</li>
 <li><strong>bwidth</strong> (float or None):
 The fixed relative bandwidth in <code>(0, 0.5)</code>; <code>None</code> raises <code>NotImplementedError</code>.</li>
-<li><strong>start_pars</strong> (sequence of float or None, optional):
-Optional start for the parametric stage; defaults to a data-driven start.</li>
 </ul>
 
 <h6 id="returns">Returns</h6>
 
 <ul>
-<li><strong>SemiparametricFit</strong>: The scale, parametric and total volatilities, and the zero-mean EGF parameters.</li>
+<li><strong>SemiparametricFit</strong>: The scale, parametric and total volatilities, and the zero-mean inner-model parameters.</li>
 </ul>
 
 <h6 id="raises">Raises</h6>
 
 <ul>
-<li><strong>NotImplementedError</strong>: If <code>bwidth</code> is <code>None</code> or <code>cond_dist</code> is not <code>"norm"</code>.</li>
-<li><strong>ValueError</strong>: If <code>model</code> is not supported.</li>
+<li><strong>NotImplementedError</strong>: If <code>bwidth</code> is <code>None</code> (automatic bandwidth selection is out of scope).</li>
+<li><strong>ValueError</strong>: If <code>model</code> is not one of the 16 supported inner models.</li>
 </ul>
 </div>
 

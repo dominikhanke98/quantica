@@ -113,6 +113,12 @@
             <li>
                     <a class="function" href="#predict_roll">predict_roll</a>
             </li>
+            <li>
+                    <a class="function" href="#predict_roll_semiparam">predict_roll_semiparam</a>
+            </li>
+            <li>
+                    <a class="function" href="#predict_semiparam">predict_semiparam</a>
+            </li>
     </ul>
 
 
@@ -459,8 +465,11 @@ The confidence levels \( \alpha \) (default <code>(0.975, 0.99)</code>).</li>
 
 <p>Iterates the fitted recursion forward from the fitted-sample-end state, replacing each future
 news term by its expectation (the <code><a href="#predict">predict</a></code> mechanism, distinct from <code><a href="#predict_roll">predict_roll()</a></code>'s
-one-step rolling). Two families are supported, both reproducing the committed fixtures to
-machine precision:</p>
+one-step rolling). The short-memory families below, plus the <strong>long-memory FI family</strong> (FIGARCH,
+FIEGARCH, FIGJR, FITGARCH, FIAPARCH, detected by the fractional <code>d</code> and dispatched to the §34
+weight-propagation helpers -- weights extended with the horizon, observed sample pre-sample 0),
+are supported, reproducing the fixtures to machine precision (FS-skew / free-<code>delta</code> cases to
+the kappa-quadrature floor):</p>
 
 <ul>
 <li><strong>Variance-recursion GARCH(1,1)</strong> (params <code>mu, omega, alpha, beta</code>): the standard iterated
@@ -468,6 +477,15 @@ forecast \( \hat\sigma_{n+h}^2 = \omega + (\alpha+\beta)\hat\sigma_{n+h-1}^2 \) 
 \( h \ge 2 \) (the future \( \varepsilon_{n+h-1}^2 \to \) its expectation
 \( \hat\sigma_{n+h-1}^2 \)); \( h = 1 \) uses the realized \( \varepsilon_n \). It is
 <strong>unbiased</strong> and converges to the unconditional variance \( \omega/(1-\alpha-\beta) \).</li>
+<li><strong>APARCH family (GJR / TGARCH / APARCH)</strong> (params <code>mu, omega, phi1, beta1, gamma1, delta</code>):
+the iterated \( \sigma^\delta \) forecast :math:<code>m_h = \omega + (\phi_1\kappa + \beta_1)
+m_{h-1}</code> for \( h \ge 2 \), with the asymmetry-corrected news moment
+\( \kappa = \operatorname{E}[(|\eta| - \gamma_1\eta)^\delta] \) (full quadrature — fEGarch
+integrates the whole kernel, spec-notes §33); \( h = 1 \) uses the realized news
+\( (|\varepsilon_n| - \gamma_1\varepsilon_n)^\delta \). Report
+\( \hat\sigma = (m_h)^{1/\delta} \), the <strong>Jensen-biased plug-in</strong> fEGarch ships (for
+\( \delta \ne 2 \)), reproduced <strong>not</strong> bias-corrected. GJR (\( \delta=2 \)) and TGARCH
+(\( \delta=1 \)) are the fixed-power specializations of this path.</li>
 <li><strong>Type-I EGF (EGARCH)</strong> (params <code>mu, omega_sig, phi1, kappa, gamma</code>): iterate the
 log-variance with the future news \( g(\eta) = 0 \) (its expectation by construction),
 \( \ln\hat\sigma_{n+h}^2 = \omega + \phi_1\ln\hat\sigma_{n+h-1}^2 \) for \( h \ge 2 \)
@@ -528,19 +546,22 @@ integrated and MEGARCH/MLog-GARCH models is deferred until their fixtures exist)
     
             <div class="docstring"><p>No-refit rolling one-step forecast of \( \hat\sigma_t \) / \( \hat\mu_t \).</p>
 
-<p>Freezes the parameters at the training <code>fit</code> and continues the GARCH variance recursion past
-the training window over the realized test returns — equivalently, runs
-<code>~<a href="../fegarch.html#garch_recursion">quantica.timeseries.fegarch.garch_recursion()</a></code> with the training parameters over the
-<strong>full</strong> <code>returns</code> series and keeps the last <code>n_test</code> values (the train-then-continue seed
-is machine-exact for any reasonable training seed; see the module docstring). The mean is the
-constant fitted \( \mu \) (plain GARCH), so \( \hat\mu_t \) is a constant series.</p>
+<p>Freezes the parameters at the training <code>fit</code> and continues the fitted variance recursion past
+the training window over the realized test returns — equivalently, runs the model's recursion
+with the training parameters over the <strong>full</strong> <code>returns</code> series and keeps the last <code>n_test</code>
+values (the train-then-continue seed is machine-exact for any reasonable training seed; see the
+module docstring). Supports <strong>GARCH</strong> (via
+<code>~<a href="../fegarch.html#garch_recursion">quantica.timeseries.fegarch.garch_recursion()</a></code>) and the <strong>APARCH family</strong> — GJR / TGARCH /
+APARCH, detected by the <code>phi1, beta1, gamma1</code> parameters and dispatched by the fitted power
+\( \delta \) (spec-notes §33). The mean is the constant fitted \( \mu \) (constant-mean
+models), so \( \hat\mu_t \) is a constant series.</p>
 
 <h6 id="parameters">Parameters</h6>
 
 <ul>
 <li><strong>fit</strong> (GarchFit):
-A GARCH(1,1) fit on the <strong>training</strong> window (its <code>params</code> supply <code>mu, omega, alpha,
-beta</code> and <code>n_obs</code> the training length).</li>
+A fit on the <strong>training</strong> window — GARCH (<code>mu, omega, alpha, beta</code>) or an APARCH-family
+model (<code>mu, omega, phi1, beta1, gamma1, delta</code>); <code>n_obs</code> is the training length.</li>
 <li><strong>returns</strong> (ndarray, shape (n_train + n_test,)):
 The full return series — the training returns followed by the realized test returns.</li>
 <li><strong>n_test</strong> (int, optional):
@@ -557,6 +578,97 @@ The number of test points to forecast (default <code>len(returns) - fit.n_obs</c
 
 <ul>
 <li><strong>ValueError</strong>: If <code>n_test</code> is not positive or exceeds the series length.</li>
+</ul>
+</div>
+
+
+                </section>
+                <section id="predict_roll_semiparam">
+                    <div class="attr function">
+            
+        <span class="def">def</span>
+        <span class="name">predict_roll_semiparam</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">sp_fit</span><span class="p">:</span> <span class="n"><a href="../fegarch.html#SemiparametricFit">quantica.timeseries.fegarch.SemiparametricFit</a></span>,</span><span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">n_test</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></span><span class="return-annotation">) -> <span class="n"><a href="#RollingForecast">RollingForecast</a></span>:</span></span>
+
+        
+    </div>
+    <a class="headerlink" href="#predict_roll_semiparam"></a>
+    
+            <div class="docstring"><p>No-refit rolling semiparametric forecast over a held-out window (spec-notes §38).</p>
+
+<p>The rolling analogue of <code><a href="#predict_semiparam">predict_semiparam()</a></code>: the deterministic scale is <strong>frozen</strong> at its
+last in-sample value \( \hat s_n \) for every test point (no refit), the test returns are
+de-scaled by that frozen scale, and the inner model's <code><a href="#predict_roll">predict_roll()</a></code> is continued over the
+de-scaled series. The total rolling SD is \( \hat\sigma_t = \hat s_n\,\tilde\sigma_t \) with
+the constant mean \( \hat\mu \) (confirmed machine-exact against fEGarch, spec-notes §38).
+Pair with <code><a href="#measure_risk">measure_risk()</a></code> (passing <code>_inner_fit_from_semiparam()</code> of <code>sp_fit</code> for the
+innovation law) for semiparametric VaR/ES.</p>
+
+<h6 id="parameters">Parameters</h6>
+
+<ul>
+<li><strong>sp_fit</strong> (SemiparametricFit):
+A semiparametric fit on the <strong>training</strong> window (its <code>scale</code> has the training length).</li>
+<li><strong>returns</strong> (ndarray, shape (n_train + n_test,)):
+The full return series -- training returns followed by the realized test returns.</li>
+<li><strong>n_test</strong> (int, optional):
+The number of test points to forecast (default <code>len(returns) - n_train</code>).</li>
+</ul>
+
+<h6 id="returns">Returns</h6>
+
+<ul>
+<li><strong>RollingForecast</strong>: The rolling total \( \hat\sigma_t \) and constant mean \( \hat\mu \) over <code>n_test</code>.</li>
+</ul>
+
+<h6 id="raises">Raises</h6>
+
+<ul>
+<li><strong>ValueError</strong>: If <code>n_test</code> is not positive or exceeds the held-out length.</li>
+</ul>
+</div>
+
+
+                </section>
+                <section id="predict_semiparam">
+                    <div class="attr function">
+            
+        <span class="def">def</span>
+        <span class="name">predict_semiparam</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">sp_fit</span><span class="p">:</span> <span class="n"><a href="../fegarch.html#SemiparametricFit">quantica.timeseries.fegarch.SemiparametricFit</a></span>,</span><span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">n_ahead</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span></span><span class="return-annotation">) -> <span class="n"><a href="#MultiStepForecast">MultiStepForecast</a></span>:</span></span>
+
+        
+    </div>
+    <a class="headerlink" href="#predict_semiparam"></a>
+    
+            <div class="docstring"><p>Multi-step semiparametric forecast: frozen-scale compose (spec-notes §38).</p>
+
+<p>The semiparametric forecast composes the fitted nonparametric scale with the inner model's
+forecast. With a <strong>constant mean</strong> and the <strong>frozen-scale</strong> convention (the deterministic scale
+is held at its last in-sample value over the horizon, \( \hat s_{n+h} = \hat s_n \) --
+confirmed machine-exact against fEGarch, spec-notes §38):</p>
+
+<p>$$\hat\sigma_{n+h} = \hat s_n\,\tilde\sigma_{n+h\mid n}, \qquad
+\operatorname{E}_n[Y_{n+h}] = \hat\mu,$$</p>
+
+<p>where \( \tilde\sigma_{n+h\mid n} \) is the inner model's <code><a href="#predict">predict()</a></code> forecast on the
+de-scaled series \( \hat r_t = (r_t - \hat\mu)/\hat s_t \). No engine fork: the inner forecast
+is the existing <code><a href="#predict">predict()</a></code>, scaled by the scalar \( \hat s_n =  \) <code>sp_fit.scale[-1]</code>.</p>
+
+<h6 id="parameters">Parameters</h6>
+
+<ul>
+<li><strong>sp_fit</strong> (SemiparametricFit):
+A semiparametric fit on the <strong>training</strong> window (its <code>scale</code> has the training length).</li>
+<li><strong>returns</strong> (ndarray):
+The return series; only the training portion <code>returns[:n_train]</code> is used (its last value
+supplies the realized \( h = 1 \) inner news).</li>
+<li><strong>n_ahead</strong> (int, optional):
+The forecast horizon (default 10).</li>
+</ul>
+
+<h6 id="returns">Returns</h6>
+
+<ul>
+<li><strong>MultiStepForecast</strong>: The total \( \hat\sigma_{n+h} \) and the constant mean \( \hat\mu \) over <code>n_ahead</code>.</li>
 </ul>
 </div>
 

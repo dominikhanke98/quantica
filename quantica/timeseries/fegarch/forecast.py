@@ -96,6 +96,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from quantica.core.types import FloatArray
+    from quantica.timeseries.fegarch.semiparam import SemiparametricFit
 
 __all__ = [
     "MultiStepForecast",
@@ -104,6 +105,8 @@ __all__ = [
     "measure_risk",
     "predict",
     "predict_roll",
+    "predict_roll_semiparam",
+    "predict_semiparam",
 ]
 
 #: fEGarch's default risk levels for ``measure_risk`` (the 97.5% and 99% VaR/ES).
@@ -753,3 +756,125 @@ def predict(fit: GarchFit, returns: FloatArray, *, n_ahead: int = 10) -> MultiSt
     return MultiStepForecast(
         sigma=np.asarray(sigma, dtype=np.float64), cmeans=cmeans, n_ahead=n_ahead
     )
+
+
+def _inner_fit_from_semiparam(sp_fit: SemiparametricFit) -> GarchFit:
+    r"""Rebuild the zero-mean inner :class:`GarchFit` backing a semiparametric fit (spec-notes §38).
+
+    The semiparametric fit records the inner model's parameters, in-sample conditional SD
+    (``parametric_vol`` :math:`= \tilde\sigma`), model tag and distribution; this reassembles the
+    exact zero-mean inner fit so the existing :func:`predict` / :func:`predict_roll` engines run on
+    the de-scaled series unchanged (the "compose, don't fork" forecast).
+    """
+    lam = np.asarray(sp_fit.parametric_vol, dtype=np.float64)
+    params = dict(sp_fit.pars)
+    params.setdefault("mu", 0.0)  # the inner fit is zero-mean; some fitters omit the ``mu`` key
+    return GarchFit(
+        cond_dist=sp_fit.cond_dist,
+        params=params,
+        std_errors={},
+        loglikelihood=sp_fit.loglikelihood,
+        aic=0.0,
+        bic=0.0,
+        conditional_volatility=lam,
+        n_obs=lam.size,
+        converged=True,
+        model=sp_fit.model,
+    )
+
+
+def predict_semiparam(
+    sp_fit: SemiparametricFit, returns: FloatArray, *, n_ahead: int = 10
+) -> MultiStepForecast:
+    r"""Multi-step semiparametric forecast: frozen-scale compose (spec-notes §38).
+
+    The semiparametric forecast composes the fitted nonparametric scale with the inner model's
+    forecast. With a **constant mean** and the **frozen-scale** convention (the deterministic scale
+    is held at its last in-sample value over the horizon, :math:`\hat s_{n+h} = \hat s_n` --
+    confirmed machine-exact against fEGarch, spec-notes §38):
+
+    .. math::
+
+        \hat\sigma_{n+h} = \hat s_n\,\tilde\sigma_{n+h\mid n}, \qquad
+        \operatorname{E}_n[Y_{n+h}] = \hat\mu,
+
+    where :math:`\tilde\sigma_{n+h\mid n}` is the inner model's :func:`predict` forecast on the
+    de-scaled series :math:`\hat r_t = (r_t - \hat\mu)/\hat s_t`. No engine fork: the inner forecast
+    is the existing :func:`predict`, scaled by the scalar :math:`\hat s_n = ` ``sp_fit.scale[-1]``.
+
+    Parameters
+    ----------
+    sp_fit : SemiparametricFit
+        A semiparametric fit on the **training** window (its ``scale`` has the training length).
+    returns : ndarray
+        The return series; only the training portion ``returns[:n_train]`` is used (its last value
+        supplies the realized :math:`h = 1` inner news).
+    n_ahead : int, optional
+        The forecast horizon (default 10).
+
+    Returns
+    -------
+    MultiStepForecast
+        The total :math:`\hat\sigma_{n+h}` and the constant mean :math:`\hat\mu` over ``n_ahead``.
+    """
+    y = np.asarray(returns, dtype=np.float64)
+    n_train = np.asarray(sp_fit.scale).size
+    sigma_hat_n = float(sp_fit.scale[-1])
+    inner = _inner_fit_from_semiparam(sp_fit)
+    xi = (y[:n_train] - sp_fit.mu) / np.asarray(sp_fit.scale, dtype=np.float64)
+    lam = predict(inner, xi, n_ahead=n_ahead).sigma
+    sigma = sigma_hat_n * lam
+    cmeans = np.full(n_ahead, sp_fit.mu, dtype=np.float64)
+    return MultiStepForecast(
+        sigma=np.asarray(sigma, dtype=np.float64), cmeans=cmeans, n_ahead=n_ahead
+    )
+
+
+def predict_roll_semiparam(
+    sp_fit: SemiparametricFit, returns: FloatArray, *, n_test: int | None = None
+) -> RollingForecast:
+    r"""No-refit rolling semiparametric forecast over a held-out window (spec-notes §38).
+
+    The rolling analogue of :func:`predict_semiparam`: the deterministic scale is **frozen** at its
+    last in-sample value :math:`\hat s_n` for every test point (no refit), the test returns are
+    de-scaled by that frozen scale, and the inner model's :func:`predict_roll` is continued over the
+    de-scaled series. The total rolling SD is :math:`\hat\sigma_t = \hat s_n\,\tilde\sigma_t` with
+    the constant mean :math:`\hat\mu` (confirmed machine-exact against fEGarch, spec-notes §38).
+    Pair with :func:`measure_risk` (passing :func:`_inner_fit_from_semiparam` of ``sp_fit`` for the
+    innovation law) for semiparametric VaR/ES.
+
+    Parameters
+    ----------
+    sp_fit : SemiparametricFit
+        A semiparametric fit on the **training** window (its ``scale`` has the training length).
+    returns : ndarray, shape (n_train + n_test,)
+        The full return series -- training returns followed by the realized test returns.
+    n_test : int, optional
+        The number of test points to forecast (default ``len(returns) - n_train``).
+
+    Returns
+    -------
+    RollingForecast
+        The rolling total :math:`\hat\sigma_t` and constant mean :math:`\hat\mu` over ``n_test``.
+
+    Raises
+    ------
+    ValueError
+        If ``n_test`` is not positive or exceeds the held-out length.
+    """
+    y = np.asarray(returns, dtype=np.float64)
+    scale = np.asarray(sp_fit.scale, dtype=np.float64)
+    n_train = scale.size
+    if n_test is None:
+        n_test = y.size - n_train
+    if not 0 < n_test <= y.size - n_train:
+        raise ValueError(f"n_test must satisfy 0 < n_test <= {y.size - n_train}, got {n_test}")
+    sigma_hat_n = float(scale[-1])
+    inner = _inner_fit_from_semiparam(sp_fit)
+    xi_train = (y[:n_train] - sp_fit.mu) / scale
+    xi_test = (y[n_train : n_train + n_test] - sp_fit.mu) / sigma_hat_n
+    xi_full = np.concatenate([xi_train, xi_test])
+    lam = predict_roll(inner, xi_full, n_test=n_test).sigma
+    sigma = sigma_hat_n * lam
+    cmeans = np.full(n_test, sp_fit.mu, dtype=np.float64)
+    return RollingForecast(sigma=sigma, cmeans=cmeans, n_test=n_test)
