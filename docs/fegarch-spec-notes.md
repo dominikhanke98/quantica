@@ -2428,6 +2428,100 @@ the zero-mean EGF *constant* (norm / fixed-`P`) branch now uses derivative-free 
 mean-included path keeps L-BFGS-B, bit-identical to the committed parametric fixtures). This is a
 quantica optimizer robustness fix, not a reference discrepancy.
 
+### 37.6 Correction — the scale on held-out sub-windows (the `round(nb)` window)
+
+§37.1's "`scale_fun` byte-identical" and the machine-exact scale were established **only on the full
+sample** (`n = 2500`). The §38 forecast is the first consumer to estimate the scale on a held-out
+**training sub-window** (`n_test = 250` ⟹ `n = 2250`), and it exposed that `local_poly` took the
+integer smoothing half-width as `m = ⌊n b⌋`, which matches smoots only when `n b` is integral.
+smoots sets **`m = round(n b)`** — its weighting-system matrix `ws` is `(2m+1)×(2m+1)`: `751` at
+`n = 2500` (⟹ `m = 375`) and `677` at `n = 2250` (⟹ `m = 338 = round(337.5)`). At `n = 2500`,
+`b n = 375` is integral so `⌊·⌋ = round` (why §37's full-sample tests passed to machine precision);
+at `n = 2250`, `⌊337.5⌋ = 337 ≠ 338`, an off-by-one in the boundary window that shifts the smoother
+by `~1e-3` relative (the frozen `σ̂(n)` off `5.9e-6`). **Fix:** `local_poly` now uses
+`m = round(n b)` (NumPy `round`, round-half-to-even — identical to R's `round`), closing the
+sub-window scale to **machine-exact** (`max|Δ| = 4.3e-16`, `σ̂(n)` to `2.1e-16`) with **no
+full-sample regression** — the change is a no-op wherever `n b` is integral, which every committed
+§37 and sub-build-2 fixture is (the full gate's 2743 tests stay green). **Cross-platform** confirmed
+(the forecast fixtures are generated under WSL Linux R 4.5.2 while the committed §37 scale is Windows
+R 4.6.1): Linux R reproduces the committed full-sample `scale_fun` to `2.3e-16` — no `smoots`
+platform drift, so the sub-window gap was a genuine `⌊·⌋`-vs-`round` difference, not an artifact.
+
+---
+
+## 38. Semiparametric forecasting — the frozen-scale compose (all 16 inner models) — RESOLVED (Phase 7)
+
+**The family-wide semiparametric fit (§37) reaches forecast parity with the parametric family.** The
+semiparametric forecast composes the fitted nonparametric scale with the inner model's forecast, with
+a **constant mean** and **no σ→mean feedback** (fEGarch has no GARCH-in-mean, §36.1). Clean-room
+(CLAUDE.md §12): derived from WP171 §2.2.1 + the §34–§36 forecast mathematics and the
+smoots/esemifar scale machinery, validated against committed fEGarch `use_nonpar=TRUE` forecast
+OUTPUT (`semiparam_fc_{model}11_{law}_*`), never the source. Constant-mean only (composing the scale
+with the ARMA/FARIMA dual mean is deferred).
+
+### 38.1 Reconnaissance (fEGarch's semiparametric forecast API, OUTPUT-only)
+
+Black-box probe of `predict(fit, n.ahead)` / `predict_roll(fit, refit_after=NULL)` on a `use_nonpar`
+fit: **all 16 inner models forecast** in both modes (multi-step `@sigt` of length `n.ahead`, rolling
+`@sigt` of length `n_test`). With `n_test = k` the fit's `scale_fun` has length `n − k` (the scale is
+estimated on the **training** window only — no look-ahead), `@cmeans` is the constant `μ̂`, and the
+decomposition is exposed as `sigt = scale_fun · λ` (so the inner conditional SD is recoverable as
+`λ = sigt / scale_fun`).
+
+### 38.2 The scale-at-horizon convention — FREEZE (the headline, machine-exact)
+
+The one genuinely new element is how the deterministic scale `ŝ(x_t)` is propagated past the sample.
+Reconstructing one semiparametric forecast from the fitted inner parameters and `σ̂(n)` under each
+candidate convention and comparing to fEGarch's output identifies it **machine-exact**:
+
+| convention | `max|Δ|` vs fEGarch (predict & roll) |
+|---|---|
+| **FREEZE** `ŝ_{n+h} = ŝ_n` (last in-sample value) | **≤ 7.3e-17** ✅ |
+| linear extrapolation of the boundary slope | `4.6e-5` ❌ |
+
+So fEGarch **freezes** the nonparametric scale at `ŝ_n` over the horizon — it does *not* extrapolate
+the trend. The forecast is therefore
+
+```
+E_n[Y_{n+h}] = μ̂,   σ_{n+h|n} = ŝ_n · λ_{n+h|n},   σ²_{n+h|n} = ŝ_n² · λ²_{n+h|n},
+VaR_α = μ̂ + ŝ_n·λ_{n+h|n}·q_α,   ES_α = μ̂ + ŝ_n·λ_{n+h|n}·es_α,
+```
+
+with `λ_{n+h|n}` the inner model's **existing** forecast (§34–§35) on the de-scaled series
+`r̂_t = (y_t − μ̂)/ŝ_t`, and for the roll the test returns de-scaled by the frozen `ŝ_n`. VaR/ES is the
+existing `measure_risk` (WP171 Eqs. 61–62) on the total `σ`. Implementation is pure composition
+(`forecast.py::predict_semiparam` / `predict_roll_semiparam`): rebuild the zero-mean inner `GarchFit`
+from the `SemiparametricFit`, call `predict` / `predict_roll`, scale by the scalar `ŝ_n` — **no
+engine fork**. (`SemiparametricFit` gained a `cond_dist` field so the inner innovation law can be
+rebuilt.)
+
+### 38.3 Gap matrix + validation tiers
+
+Forecast surface = the §37 fit-law surface (it equals the §35.3 finding-3 forecast surface), minus
+the dual-mean ARMA/FARIMA (constant-mean only): **112 configs** — the 113 non-dual-mean
+parametric-forecast configs minus **`loggarch×sstd`**, whose `n_test = 250` training-window inner fit
+errors in fEGarch's *own* optimizer (a genuine **forecast-surface drop** vs the full-sample fit
+surface, the §35.3-type training-window-error pattern). Each config × {`predict`, `predict_roll`,
+`measure_risk`}. Reconstruction from fEGarch's inner params + quantica's now-machine-exact scale:
+
+- **rolling `σ̂`**: machine-exact, `≤ 1.99e-11` (all 112);
+- **short-memory multi-step `predict`**: machine-exact, `≤ 1.27e-11`;
+- **VaR/ES**: `≤ 4.36e-6`, the documented R-vs-SciPy quantile floor (§ forecast, Eqs. 61–62);
+- **end-to-end** (quantica's own `semiparametric_fit` → forecast): tier-1 to fit tolerance.
+
+### 38.4 The FI multi-step `predict` bounded gap (an fEGarch-internal convention)
+
+One residual is characterized, not chased (CLAUDE.md §12 forbids reading the source): for the
+**variance-recursion FI** family, fEGarch's **semiparametric** multi-step `predict` deviates from its
+*own* rolling one-step **even at `h = 1`** (`fEGarch predict[1] − roll[1] = −5.3e-7` for
+`figarch`), which its *parametric* path does **not** do. quantica's `predict[1] == roll[1] ==` the
+machine-exact fEGarch `roll[1]` (the true one-step), so the inner multi-step iterate is correct; the
+gap is an fEGarch semiparametric-FI-forecast convention not derivable from the published
+mathematics. Consequence: the FI multi-step `predict` agrees to `~6e-7` (`figarch`), tiered at
+`2e-6` in the tests and documented as a **bounded gap** in the same class as finding-5's irreducible
+pre-sample seeds — the forecast engine is separately proven machine-exact (§38.2), and **all**
+rolling, **all** short-memory `predict` and **all** VaR/ES are machine-exact / at the quantile floor.
+
 ---
 
 *Add further specification derivations here if the auto-bandwidth gap is later closed (Bühlmann 1996 +

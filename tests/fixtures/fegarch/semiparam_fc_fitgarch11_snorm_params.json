@@ -1,0 +1,19 @@
+{
+  "model": "fitgarch",
+  "cond_dist": "snorm",
+  "orders": [1, 1],
+  "n_obs_train": 2250,
+  "n_test": 250,
+  "horizon": 10,
+  "bwidth": 0.15,
+  "input": "synthetic_returns.csv",
+  "seed": 20240715,
+  "mu": 0.000397290009847792,
+  "sigma_hat_n": 0.0100577469723233,
+  "par_names": ["omega", "phi1", "beta1", "gamma", "d", "skew"],
+  "par_values": [0.218616602957582, 0.200602380168469, 0.680891019902311, 0.108385498610944, 0.573145135630061, 0.973287683119691],
+  "loglikelihood": -3092.82568012398,
+  "fegarch_version": "1.0.6",
+  "r_version": "R version 4.5.2 (2025-10-31)",
+  "note": "Semiparametric (use_nonpar=TRUE, fixed bwidth=0.15) forecast: n_test=250 held out, predict(h=10) + predict_roll + measure_risk. Scale FROZEN at sigma_hat(n) over the horizon (spec-notes 38)."
+}

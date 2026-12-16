@@ -20,7 +20,7 @@ The estimator (:func:`local_poly`), pinned machine-exact against ``smoots::gsmoo
   :math:`\tfrac{15}{16}(1-u^2)^2`, ``mu=3`` triweight :math:`\tfrac{35}{32}(1-u^2)^3` (matching
   fEGarch's ``locpol_spec`` ``kernel_order``). The normalization cancels in the weighted least
   squares, so the unnormalized :math:`(1-u^2)^{\mu}` is used directly.
-* **Estimator**: with :math:`m = \lfloor n b \rfloor` the bandwidth in points, at each :math:`t`
+* **Estimator**: with :math:`m = \mathrm{round}(n b)` the bandwidth in points, at each :math:`t`
 fit a
   degree-``p`` polynomial in the index offset :math:`d_i = i - t` by weighted least squares with
   weights :math:`K(d_i / s)`, and take the fitted intercept as :math:`\hat m(x_t)`. The kernel scale
@@ -180,7 +180,7 @@ def local_poly(
         bisquare, 3 triweight). Default 1.
     bandwidth : float, optional
         The relative bandwidth :math:`b \in (0, 0.5)`; the bandwidth in points is
-        :math:`m = \lfloor n b \rfloor`. Default 0.15.
+        :math:`m = \mathrm{round}(n b)`. Default 0.15.
     boundary : {"fixed", "knn"}, optional
         The boundary rule: ``"fixed"`` (smoots ``bb=0``) truncates the window; ``"knn"`` (smoots
         ``bb=1``, the default) keeps :math:`2m+1` nearest points.
@@ -209,7 +209,7 @@ def local_poly(
         raise ValueError(f"bandwidth must be in (0, 0.5), got {bandwidth}")
     if boundary not in ("fixed", "knn"):
         raise ValueError(f"boundary must be 'fixed' or 'knn', got {boundary!r}")
-    m = int(np.floor(n * bandwidth))
+    m = int(np.round(n * bandwidth))
     if n < 2 * m + 1:
         raise ValueError(f"series too short: n={n} < 2m+1={2 * m + 1} for bandwidth {bandwidth}")
     if m < p:
@@ -372,7 +372,10 @@ class SemiparametricFit:
     loglikelihood : float
         The parametric-stage maximized log-likelihood (on :math:`\hat r_t`).
     model : str
-        The parametric EGF model (``"egarch"`` or ``"fiegarch"``).
+        The inner model fit to the de-scaled returns (one of the 16 :data:`_INNER_FITTERS` keys).
+    cond_dist : str
+        The conditional distribution of the inner fit (e.g. ``"norm"``, ``"std"``, ``"sstd"``) --
+        recorded so the forecast (spec-notes §38) can rebuild the inner fit's innovation law.
     bwidth : float
         The fixed relative bandwidth used for the scale.
     """
@@ -385,6 +388,7 @@ class SemiparametricFit:
     pars: dict[str, float]
     loglikelihood: float
     model: str
+    cond_dist: str
     bwidth: float
 
 
@@ -547,5 +551,6 @@ def semiparametric_fit(
         pars=dict(inner.params),
         loglikelihood=float(inner.loglikelihood),
         model=model,
+        cond_dist=cond_dist,
         bwidth=float(bwidth),
     )

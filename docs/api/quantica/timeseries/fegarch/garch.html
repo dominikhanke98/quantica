@@ -86,8 +86,14 @@
                         <li>
                                 <a class="variable" href="#GarchFit.profile">profile</a>
                         </li>
+                        <li>
+                                <a class="variable" href="#GarchFit.model">model</a>
+                        </li>
                 </ul>
 
+            </li>
+            <li>
+                    <a class="function" href="#build_zero_mean_fit">build_zero_mean_fit</a>
             </li>
             <li>
                     <a class="function" href="#fit_garch">fit_garch</a>
@@ -187,6 +193,14 @@ Whether the optimizer reported success.</li>
 Only for the ALD (whose degree <code>P</code> is profiled over an integer grid, not optimized): the
 <code>(P, log-likelihood)</code> pairs from the grid search, so the profile shape and the selected
 <code>P</code> are inspectable. <code>None</code> for continuous-shape distributions.</li>
+<li><strong>model</strong> (str or None):
+The model short name (<code>"egarch"</code>, <code>"megarch"</code>, <code>"mloggarch"</code>, <code>"fiegarch"</code>, ...),
+set by the model's <code>fit_*</code> for the EGF siblings whose parameter <em>keys</em> are identical
+(EGARCH / MEGARCH / MLog-GARCH and their FI variants all carry <code>mu, omega_sig, phi1, kappa,
+gamma</code>), so the forecaster can pick the right news-impact <code>g</code> and centering moment
+(spec-notes §35). <code>None</code> for models whose key set already identifies them (the forecaster
+then falls back to the EGARCH constant-set for a bare Type-I signature, keeping the Phase-6
+EGARCH fixtures — fit without this field — reproducible).</li>
 </ul>
 </div>
 
@@ -194,7 +208,7 @@ Only for the ALD (whose degree <code>P</code> is profiled over an integer grid, 
                             <div id="GarchFit.__init__" class="classattr">
                                 <div class="attr function">
             
-        <span class="name">GarchFit</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span>,</span><span class="param">	<span class="n">params</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>,</span><span class="param">	<span class="n">std_errors</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>,</span><span class="param">	<span class="n">loglikelihood</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">aic</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">bic</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">conditional_volatility</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="n">n_obs</span><span class="p">:</span> <span class="nb">int</span>,</span><span class="param">	<span class="n">converged</span><span class="p">:</span> <span class="nb">bool</span>,</span><span class="param">	<span class="n">profile</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></span>)</span>
+        <span class="name">GarchFit</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span>,</span><span class="param">	<span class="n">params</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>,</span><span class="param">	<span class="n">std_errors</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>,</span><span class="param">	<span class="n">loglikelihood</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">aic</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">bic</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">conditional_volatility</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="n">n_obs</span><span class="p">:</span> <span class="nb">int</span>,</span><span class="param">	<span class="n">converged</span><span class="p">:</span> <span class="nb">bool</span>,</span><span class="param">	<span class="n">profile</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></span>)</span>
 
         
     </div>
@@ -314,12 +328,70 @@ Only for the ALD (whose degree <code>P</code> is profiled over an integer grid, 
     
 
                             </div>
+                            <div id="GarchFit.model" class="classattr">
+                                <div class="attr variable">
+            <span class="name">model</span><span class="annotation">: str | None</span>        =
+<span class="default_value">None</span>
+
+        
+    </div>
+    <a class="headerlink" href="#GarchFit.model"></a>
+    
+    
+
+                            </div>
+                </section>
+                <section id="build_zero_mean_fit">
+                    <div class="attr function">
+            
+        <span class="def">def</span>
+        <span class="name">build_zero_mean_fit</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">result</span><span class="p">:</span> <span class="n"><a href="../fegarch.html#QMLEResult">quantica.timeseries.fegarch.QMLEResult</a></span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span>,</span><span class="param">	<span class="n">n</span><span class="p">:</span> <span class="nb">int</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">k</span><span class="p">:</span> <span class="nb">int</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>,</span><span class="param">	<span class="n">extra_params</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>,</span><span class="param">	<span class="n">profile</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
+
+        
+    </div>
+    <a class="headerlink" href="#build_zero_mean_fit"></a>
+    
+            <div class="docstring"><p>Assemble a <code><a href="#GarchFit">GarchFit</a></code> from a <strong>zero-mean, unscaled</strong> QMLE result (any inner model).</p>
+
+<p>The semiparametric inner stage fits the already-unit-magnitude de-scaled returns with no scale
+division and \( \mu \) fixed at 0, so there is no un-scaling to undo — the engine estimates
+are returned directly. Shared by every inner model's <code>include_mean=False</code> path, it sidesteps
+the per-model un-scaling builders (whose factor layout and parameter indexing assume the mean is
+present).</p>
+
+<h6 id="parameters">Parameters</h6>
+
+<ul>
+<li><strong>result</strong> (QMLEResult):
+The fitted engine result on the de-scaled returns.</li>
+<li><strong>cond_dist</strong> (str):
+The conditional-distribution code.</li>
+<li><strong>n</strong> (int):
+Number of observations.</li>
+<li><strong>k</strong> (int):
+Parameter count for the AIC/BIC penalty (includes a profiled degree where one applies).</li>
+<li><strong>model</strong> (str or None, optional):
+The EGF model tag carried on the fit (<code>None</code> for the variance-recursion family).</li>
+<li><strong>extra_params</strong> (dict of str to float, optional):
+Parameters not produced by the optimizer (the ALD's profiled <code>P</code>; a fixed <code>delta</code>).</li>
+<li><strong>profile</strong> (tuple of (int, float) or None, optional):
+The ALD <code>(P, log-likelihood)</code> grid.</li>
+</ul>
+
+<h6 id="returns">Returns</h6>
+
+<ul>
+<li><strong>GarchFit</strong>: The zero-mean fit (estimates in the de-scaled-return units).</li>
+</ul>
+</div>
+
+
                 </section>
                 <section id="fit_garch">
                     <div class="attr function">
             
         <span class="def">def</span>
-        <span class="name">fit_garch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
+        <span class="name">fit_garch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">include_mean</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
 
         
     </div>
@@ -334,6 +406,11 @@ Only for the ALD (whose degree <code>P</code> is profiled over an integer grid, 
 The return series.</li>
 <li><strong>cond_dist</strong> (str, optional):
 One of the eight fEGarch distribution codes (default <code>"norm"</code>).</li>
+<li><strong>include_mean</strong> (bool, optional):
+Fit a constant mean \( \mu \) (default <code>True</code>). <code>False</code> fixes \( \mu = 0 \) and
+drops it from the parameter vector — the <strong>zero-mean</strong> fit the semiparametric scale stage
+runs on the de-scaled returns (whose mean is already removed). No scaling is applied then
+(the de-scaled returns are already unit-magnitude), so the estimates return in input units.</li>
 </ul>
 
 <h6 id="returns">Returns</h6>

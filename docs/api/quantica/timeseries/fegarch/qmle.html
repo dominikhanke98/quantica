@@ -105,6 +105,9 @@
                     <a class="function" href="#initial_variance">initial_variance</a>
             </li>
             <li>
+                    <a class="function" href="#prepend_zero_mean">prepend_zero_mean</a>
+            </li>
+            <li>
                     <a class="function" href="#quasi_max_likelihood">quasi_max_likelihood</a>
             </li>
     </ul>
@@ -394,6 +397,41 @@ The (mean-zero) return series.</li>
 
 <ul>
 <li><strong>float</strong>: The sample variance, used to condition the variance recursion's pre-sample state.</li>
+</ul>
+</div>
+
+
+                </section>
+                <section id="prepend_zero_mean">
+                    <div class="attr function">
+            
+        <span class="def">def</span>
+        <span class="name">prepend_zero_mean</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">variance_recursion</span><span class="p">:</span> <span class="n"><a href="#VarianceRecursion">VarianceRecursion</a></span></span><span class="return-annotation">) -> <span class="n"><a href="#VarianceRecursion">VarianceRecursion</a></span>:</span></span>
+
+        
+    </div>
+    <a class="headerlink" href="#prepend_zero_mean"></a>
+    
+            <div class="docstring"><p>Wrap a variance recursion to fix \( \mu = 0 \) — the zero-mean (semiparametric) fit path.</p>
+
+<p>The semiparametric inner stage fits a model to the de-scaled returns
+\( \hat r_t = (y_t-\bar y)/\hat s_t \), whose mean is already removed as the sample mean
+\( \bar y \) in the scale step, so the mean is <strong>not</strong> re-estimated (\( \mu \) fixed at 0).
+The variance recursions take the mean as <code>params[0]</code>; this wrapper prepends a <code>0.0</code> to the
+mean-free optimizer vector before delegating, so the same recursion is reused unchanged under a
+<code>mean=False</code> fit (<code><a href="#quasi_max_likelihood">quasi_max_likelihood()</a></code>).</p>
+
+<h6 id="parameters">Parameters</h6>
+
+<ul>
+<li><strong>variance_recursion</strong> (VarianceRecursion):
+A recursion taking <code>params</code> whose first entry is the constant mean \( \mu \).</li>
+</ul>
+
+<h6 id="returns">Returns</h6>
+
+<ul>
+<li><strong>VarianceRecursion</strong>: The same recursion with \( \mu \) fixed at 0 (its optimizer vector omits the mean).</li>
 </ul>
 </div>
 

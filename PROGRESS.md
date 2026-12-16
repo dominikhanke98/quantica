@@ -464,6 +464,28 @@ Fix: MEGARCH zero-mean norm L-BFGS-B stall → Nelder-Mead (zero-mean EGF consta
 tier-2 (35) under `-m slow`. Full fegarch module green (1066 passed on this branch); slow tier 115 passed; ruff + mypy +
 interrogate clean. PR #35 open, not merged (stacked on #34).
 
+**Semiparametric FORECASTING — frozen-scale compose, all 16 inner models (Phase 7) — on
+`feat/fegarch-semiparam-forecast`** (brings the family-wide semiparametric fit to forecast parity with the
+parametric family; constant-mean, fixed bw). **Convention (spec-notes §38, headline):** the nonparametric scale
+is FROZEN at σ̂(n) over the horizon — `σ_total(n+h)=σ̂(n)·λ_inner(n+h)`, `E[Y_{n+h}]=μ̂` — confirmed
+MACHINE-EXACT (reconstructing conventions: FREEZE 1e-16 vs linear-extrap 4.6e-5). `forecast.py::predict_semiparam`
+/ `predict_roll_semiparam` compose the existing `predict`/`predict_roll` on the de-scaled series × the scalar σ̂(n)
+(no engine fork); `SemiparametricFit` gained a `cond_dist` field. **Scale-window fix (§37.6, corrects §37's
+implicit full-sample-only claim):** the first consumer of the scale on a held-out TRAINING sub-window exposed
+`local_poly`'s `m=⌊nb⌋` vs smoots' `m=round(nb)` (its `ws` is 2m+1: 375@n=2500, 338@n=2250); floor gave 337@2250 →
+scale ~1e-3 off (σ̂(n) off 5.9e-6). Fixed `floor→round` → sub-window scale machine-exact (4.3e-16); a no-op at
+n=2500 (nb=375 integral, why §37 passed) so **0 regression** (full gate 2743 passed). **Diagnostics:** WSL Linux
+R 4.5.2 reproduces the committed Windows R 4.6.1 full-sample scale to 2.3e-16 (no smoots platform drift → the
+sub-window gap was genuine). **Fixtures:** 112 configs = the 113 non-dual-mean parametric-forecast surface −
+loggarch×sstd, whose n_test=250 training-window inner fit errors in fEGarch's optimizer (a forecast-surface drop).
+**Validation (`test_semiparam_forecast.py`, 340 pass):** rolling machine-exact (≤1.99e-11), short-memory
+multi-step predict machine-exact (≤1.27e-11), VaR/ES at the R↔SciPy quantile floor (≤4.36e-6); **FI multi-step
+predict bounded gap** (~6e-7, figarch) — fEGarch's own semiparametric FI predict ≠ its roll even at h=1 (its
+parametric path does not), an fEGarch-internal convention not derivable from the published math (CLAUDE.md §12),
+characterized not chased (§38.4). Full fegarch module green; ruff+mypy+interrogate clean; docs/api regenerated.
+Env: WSL Ubuntu 26.04 (Windows Smart App Control now blocks the native Windows toolchain; see memory). PR open,
+not merged.
+
 ## Completed
 
 - **Project skeleton** — packaging (`pyproject.toml`), ruff + mypy + pytest

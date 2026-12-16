@@ -142,6 +142,9 @@
                                 <a class="function" href="#ConditionalDistribution.abs_moment">abs_moment</a>
                         </li>
                         <li>
+                                <a class="function" href="#ConditionalDistribution.news_moment">news_moment</a>
+                        </li>
+                        <li>
                                 <a class="function" href="#ConditionalDistribution.mean_log_sq">mean_log_sq</a>
                         </li>
                         <li>
@@ -254,6 +257,9 @@
                         </li>
                         <li>
                                 <a class="variable" href="#GarchFit.profile">profile</a>
+                        </li>
+                        <li>
+                                <a class="variable" href="#GarchFit.model">model</a>
                         </li>
                 </ul>
 
@@ -485,6 +491,9 @@
                         </li>
                         <li>
                                 <a class="variable" href="#SemiparametricFit.model">model</a>
+                        </li>
+                        <li>
+                                <a class="variable" href="#SemiparametricFit.cond_dist">cond_dist</a>
                         </li>
                         <li>
                                 <a class="variable" href="#SemiparametricFit.bwidth">bwidth</a>
@@ -1233,6 +1242,7 @@ kurtosis); <code>a(1)</code> feeds the Fernández--Steel skew standardization.</
                 <dd id="AverageLaplace.param_start" class="variable"><a href="#ConditionalDistribution.param_start">param_start</a></dd>
                 <dd id="AverageLaplace.pdf" class="function"><a href="#ConditionalDistribution.pdf">pdf</a></dd>
                 <dd id="AverageLaplace.sample" class="function"><a href="#ConditionalDistribution.sample">sample</a></dd>
+                <dd id="AverageLaplace.news_moment" class="function"><a href="#ConditionalDistribution.news_moment">news_moment</a></dd>
                 <dd id="AverageLaplace.mean_signed_log_modulus" class="function"><a href="#ConditionalDistribution.mean_signed_log_modulus">mean_signed_log_modulus</a></dd>
                 <dd id="AverageLaplace.expected_shortfall" class="function"><a href="#ConditionalDistribution.expected_shortfall">expected_shortfall</a></dd>
 
@@ -1412,6 +1422,58 @@ Sensible starting values for each shape parameter.</li>
 <p>Needed by the EGARCH-family \( g(\eta) \) centering (and the Fernández-Steel skew). The
 symmetric bases override this in closed form and the FS-skew wrapper by quadrature; the bare
 base (no such distribution exists in the registry) raises.</p>
+</div>
+
+
+                            </div>
+                            <div id="ConditionalDistribution.news_moment" class="classattr">
+                                <div class="attr function">
+            
+        <span class="def">def</span>
+        <span class="name">news_moment</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="bp">self</span>,</span><span class="param">	<span class="n">delta</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">gamma</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">params</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></span><span class="return-annotation">) -> <span class="nb">float</span>:</span></span>
+
+        
+    </div>
+    <a class="headerlink" href="#ConditionalDistribution.news_moment"></a>
+    
+            <div class="docstring"><p>APARCH news moment \( \kappa(\delta, \gamma) = E[(|z| - \gamma z)^\delta] \).</p>
+
+<p>The moment that turns the APARCH-family <strong>multi-step</strong> forecast into a linear
+\( \sigma^\delta \) recursion (spec-notes §33): for a future lag
+\( E_t[(|\varepsilon| - \gamma\varepsilon)^\delta] = E_t[\sigma^\delta]\,\kappa \), so the
+iterated forecast has reduced persistence \( \phi_1\kappa + \beta_1 \). Since
+\( |\gamma| &lt; 1 \) the kernel base \( |z|(1 - \gamma\operatorname{sign} z) \) is
+non-negative, so the fractional power is real.</p>
+
+<h6 id="parameters">Parameters</h6>
+
+<ul>
+<li><strong>delta</strong> (float):
+The APARCH power \( \delta &gt; 0 \).</li>
+<li><strong>gamma</strong> (float):
+The APARCH asymmetry \( |\gamma| &lt; 1 \).</li>
+<li><strong>params</strong> (sequence of float or None, optional):
+The distribution's shape parameters (default <code><a href="#ConditionalDistribution.param_start">param_start</a></code>).</li>
+</ul>
+
+<h6 id="returns">Returns</h6>
+
+<ul>
+<li><strong>float</strong>: The news moment \( \kappa(\delta, \gamma) = E[(|z| - \gamma z)^\delta] \).</li>
+</ul>
+
+<h6 id="notes">Notes</h6>
+
+<p>Computed by <strong>full numerical quadrature of</strong> \( (|z| - \gamma z)^\delta \) for <em>every</em>
+\( \delta \) — including the fixed powers — over the validated standardized density (the
+same <code>_moment_by_quadrature()</code> the EGF centering moments use). The reconstruction gate
+(spec-notes §33.3) established that fEGarch integrates the whole kernel numerically even at
+\( \delta = 1, 2 \): the mathematically-equal closed forms (\( \delta = 1 \):
+\( E|z| \); \( \delta = 2 \): \( (1+\gamma^2) - 2\gamma E[z|z|] \)) <em>diverge</em> from
+fEGarch's integral by <code>~1e-13</code>; this full quadrature matches it to machine precision
+for the symmetric bases (to the R↔SciPy quadrature floor for the FS-skew laws). So it is the
+faithful single path — GJR and TGARCH are the \( \delta = 2 \) / \( \delta = 1 \)
+specializations of it, not a closed-form fork.</p>
 </div>
 
 
@@ -1743,6 +1805,7 @@ it is identically <code>0</code>.</p>
                                     <div><dt><a href="#ConditionalDistribution">ConditionalDistribution</a></dt>
                                 <dd id="FernandezSteelSkew.pdf" class="function"><a href="#ConditionalDistribution.pdf">pdf</a></dd>
                 <dd id="FernandezSteelSkew.sample" class="function"><a href="#ConditionalDistribution.sample">sample</a></dd>
+                <dd id="FernandezSteelSkew.news_moment" class="function"><a href="#ConditionalDistribution.news_moment">news_moment</a></dd>
                 <dd id="FernandezSteelSkew.expected_shortfall" class="function"><a href="#ConditionalDistribution.expected_shortfall">expected_shortfall</a></dd>
 
             </div>
@@ -1858,6 +1921,14 @@ Whether the optimizer reported success.</li>
 Only for the ALD (whose degree <code>P</code> is profiled over an integer grid, not optimized): the
 <code>(P, log-likelihood)</code> pairs from the grid search, so the profile shape and the selected
 <code>P</code> are inspectable. <code>None</code> for continuous-shape distributions.</li>
+<li><strong>model</strong> (str or None):
+The model short name (<code>"egarch"</code>, <code>"megarch"</code>, <code>"mloggarch"</code>, <code>"fiegarch"</code>, ...),
+set by the model's <code>fit_*</code> for the EGF siblings whose parameter <em>keys</em> are identical
+(EGARCH / MEGARCH / MLog-GARCH and their FI variants all carry <code>mu, omega_sig, phi1, kappa,
+gamma</code>), so the forecaster can pick the right news-impact <code>g</code> and centering moment
+(spec-notes §35). <code>None</code> for models whose key set already identifies them (the forecaster
+then falls back to the EGARCH constant-set for a bare Type-I signature, keeping the Phase-6
+EGARCH fixtures — fit without this field — reproducible).</li>
 </ul>
 </div>
 
@@ -1865,7 +1936,7 @@ Only for the ALD (whose degree <code>P</code> is profiled over an integer grid, 
                             <div id="GarchFit.__init__" class="classattr">
                                 <div class="attr function">
             
-        <span class="name">GarchFit</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span>,</span><span class="param">	<span class="n">params</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>,</span><span class="param">	<span class="n">std_errors</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>,</span><span class="param">	<span class="n">loglikelihood</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">aic</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">bic</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">conditional_volatility</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="n">n_obs</span><span class="p">:</span> <span class="nb">int</span>,</span><span class="param">	<span class="n">converged</span><span class="p">:</span> <span class="nb">bool</span>,</span><span class="param">	<span class="n">profile</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></span>)</span>
+        <span class="name">GarchFit</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span>,</span><span class="param">	<span class="n">params</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>,</span><span class="param">	<span class="n">std_errors</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>,</span><span class="param">	<span class="n">loglikelihood</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">aic</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">bic</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">conditional_volatility</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="n">n_obs</span><span class="p">:</span> <span class="nb">int</span>,</span><span class="param">	<span class="n">converged</span><span class="p">:</span> <span class="nb">bool</span>,</span><span class="param">	<span class="n">profile</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></span>)</span>
 
         
     </div>
@@ -1981,6 +2052,18 @@ Only for the ALD (whose degree <code>P</code> is profiled over an integer grid, 
         
     </div>
     <a class="headerlink" href="#GarchFit.profile"></a>
+    
+    
+
+                            </div>
+                            <div id="GarchFit.model" class="classattr">
+                                <div class="attr variable">
+            <span class="name">model</span><span class="annotation">: str | None</span>        =
+<span class="default_value">None</span>
+
+        
+    </div>
+    <a class="headerlink" href="#GarchFit.model"></a>
     
     
 
@@ -2149,6 +2232,7 @@ normal, \( \nu &lt; 2 \) is heavier-tailed, \( \nu &gt; 2 \) thinner. Implemente
                                     <div><dt><a href="#ConditionalDistribution">ConditionalDistribution</a></dt>
                                 <dd id="GeneralizedError.pdf" class="function"><a href="#ConditionalDistribution.pdf">pdf</a></dd>
                 <dd id="GeneralizedError.sample" class="function"><a href="#ConditionalDistribution.sample">sample</a></dd>
+                <dd id="GeneralizedError.news_moment" class="function"><a href="#ConditionalDistribution.news_moment">news_moment</a></dd>
                 <dd id="GeneralizedError.mean_signed_log_modulus" class="function"><a href="#ConditionalDistribution.mean_signed_log_modulus">mean_signed_log_modulus</a></dd>
                 <dd id="GeneralizedError.expected_shortfall" class="function"><a href="#ConditionalDistribution.expected_shortfall">expected_shortfall</a></dd>
 
@@ -2560,6 +2644,7 @@ elementary form \( \mathrm{ES}_\eta(\alpha) = -\phi(q)/(1-\alpha) \) with
                 <dd id="Normal.param_start" class="variable"><a href="#ConditionalDistribution.param_start">param_start</a></dd>
                 <dd id="Normal.pdf" class="function"><a href="#ConditionalDistribution.pdf">pdf</a></dd>
                 <dd id="Normal.sample" class="function"><a href="#ConditionalDistribution.sample">sample</a></dd>
+                <dd id="Normal.news_moment" class="function"><a href="#ConditionalDistribution.news_moment">news_moment</a></dd>
                 <dd id="Normal.mean_signed_log_modulus" class="function"><a href="#ConditionalDistribution.mean_signed_log_modulus">mean_signed_log_modulus</a></dd>
 
             </div>
@@ -2887,7 +2972,10 @@ The zero-mean parametric EGF parameters (<code>omega_sig, phi1, kappa, gamma</co
 <li><strong>loglikelihood</strong> (float):
 The parametric-stage maximized log-likelihood (on \( \hat r_t \)).</li>
 <li><strong>model</strong> (str):
-The parametric EGF model (<code>"egarch"</code> or <code>"fiegarch"</code>).</li>
+The inner model fit to the de-scaled returns (one of the 16 <code>_INNER_FITTERS</code> keys).</li>
+<li><strong>cond_dist</strong> (str):
+The conditional distribution of the inner fit (e.g. <code>"norm"</code>, <code>"std"</code>, <code>"sstd"</code>) --
+recorded so the forecast (spec-notes §38) can rebuild the inner fit's innovation law.</li>
 <li><strong>bwidth</strong> (float):
 The fixed relative bandwidth used for the scale.</li>
 </ul>
@@ -2897,7 +2985,7 @@ The fixed relative bandwidth used for the scale.</li>
                             <div id="SemiparametricFit.__init__" class="classattr">
                                 <div class="attr function">
             
-        <span class="name">SemiparametricFit</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">mu</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">c_t</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">scale</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="n">parametric_vol</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="n">total_vol</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="n">pars</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>,</span><span class="param">	<span class="n">loglikelihood</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="nb">str</span>,</span><span class="param">	<span class="n">bwidth</span><span class="p">:</span> <span class="nb">float</span></span>)</span>
+        <span class="name">SemiparametricFit</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">mu</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">c_t</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">scale</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="n">parametric_vol</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="n">total_vol</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="n">pars</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>,</span><span class="param">	<span class="n">loglikelihood</span><span class="p">:</span> <span class="nb">float</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="nb">str</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span>,</span><span class="param">	<span class="n">bwidth</span><span class="p">:</span> <span class="nb">float</span></span>)</span>
 
         
     </div>
@@ -2990,6 +3078,17 @@ The fixed relative bandwidth used for the scale.</li>
         
     </div>
     <a class="headerlink" href="#SemiparametricFit.model"></a>
+    
+    
+
+                            </div>
+                            <div id="SemiparametricFit.cond_dist" class="classattr">
+                                <div class="attr variable">
+            <span class="name">cond_dist</span><span class="annotation">: str</span>
+
+        
+    </div>
+    <a class="headerlink" href="#SemiparametricFit.cond_dist"></a>
     
     
 
@@ -3241,6 +3340,7 @@ The fixed relative bandwidth used for the scale.</li>
                                     <div><dt><a href="#ConditionalDistribution">ConditionalDistribution</a></dt>
                                 <dd id="StudentT.pdf" class="function"><a href="#ConditionalDistribution.pdf">pdf</a></dd>
                 <dd id="StudentT.sample" class="function"><a href="#ConditionalDistribution.sample">sample</a></dd>
+                <dd id="StudentT.news_moment" class="function"><a href="#ConditionalDistribution.news_moment">news_moment</a></dd>
                 <dd id="StudentT.mean_signed_log_modulus" class="function"><a href="#ConditionalDistribution.mean_signed_log_modulus">mean_signed_log_modulus</a></dd>
                 <dd id="StudentT.expected_shortfall" class="function"><a href="#ConditionalDistribution.expected_shortfall">expected_shortfall</a></dd>
 
@@ -4326,7 +4426,7 @@ Burn-in samples discarded (default 500).</li>
                     <div class="attr function">
             
         <span class="def">def</span>
-        <span class="name">fit_aparch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
+        <span class="name">fit_aparch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">include_mean</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
 
         
     </div>
@@ -4341,6 +4441,10 @@ Burn-in samples discarded (default 500).</li>
 The return series.</li>
 <li><strong>cond_dist</strong> (str, optional):
 One of the eight fEGarch distribution codes (default <code>"norm"</code>).</li>
+<li><strong>include_mean</strong> (bool, optional):
+Fit a constant mean (default <code>True</code>). <code>False</code> fixes the mean at 0 and drops it
+from the parameter vector — the zero-mean path the semiparametric scale stage runs
+on the de-scaled returns.</li>
 </ul>
 
 <h6 id="returns">Returns</h6>
@@ -4406,7 +4510,7 @@ series.</li>
                     <div class="attr function">
             
         <span class="def">def</span>
-        <span class="name">fit_egarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
+        <span class="name">fit_egarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">include_mean</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
 
         
     </div>
@@ -4421,6 +4525,10 @@ series.</li>
 The return series.</li>
 <li><strong>cond_dist</strong> (str, optional):
 One of the eight fEGarch distribution codes (default <code>"norm"</code>, the only validated one).</li>
+<li><strong>include_mean</strong> (bool, optional):
+Fit a constant mean (default <code>True</code>). <code>False</code> fixes the mean at 0 and drops it
+from the parameter vector — the zero-mean path the semiparametric scale stage runs
+on the de-scaled returns.</li>
 </ul>
 
 <h6 id="returns">Returns</h6>
@@ -4488,7 +4596,7 @@ AIC/BIC, and the conditional-SD series.</li>
                     <div class="attr function">
             
         <span class="def">def</span>
-        <span class="name">fit_fiaparch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
+        <span class="name">fit_fiaparch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">include_mean</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
 
         
     </div>
@@ -4503,6 +4611,10 @@ AIC/BIC, and the conditional-SD series.</li>
 The return series.</li>
 <li><strong>cond_dist</strong> (str, optional):
 One of the eight fEGarch distribution codes (default <code>"norm"</code>, the only validated one).</li>
+<li><strong>include_mean</strong> (bool, optional):
+Fit a constant mean (default <code>True</code>). <code>False</code> fixes the mean at 0 and drops it
+from the parameter vector — the zero-mean path the semiparametric scale stage runs
+on the de-scaled returns.</li>
 </ul>
 
 <h6 id="returns">Returns</h6>
@@ -4519,7 +4631,7 @@ AIC/BIC, and the conditional-volatility series (original return units).</li>
                     <div class="attr function">
             
         <span class="def">def</span>
-        <span class="name">fit_fiegarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
+        <span class="name">fit_fiegarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">include_mean</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
 
         
     </div>
@@ -4534,6 +4646,10 @@ AIC/BIC, and the conditional-volatility series (original return units).</li>
 The return series.</li>
 <li><strong>cond_dist</strong> (str, optional):
 One of the eight fEGarch distribution codes (default <code>"norm"</code>, the only validated one).</li>
+<li><strong>include_mean</strong> (bool, optional):
+Fit a constant mean (default <code>True</code>). <code>False</code> fixes the mean at 0 and drops it
+from the parameter vector — the zero-mean path the semiparametric scale stage runs
+on the de-scaled returns.</li>
 </ul>
 
 <h6 id="returns">Returns</h6>
@@ -4550,7 +4666,7 @@ and the conditional-volatility series (original return units).</li>
                     <div class="attr function">
             
         <span class="def">def</span>
-        <span class="name">fit_figarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
+        <span class="name">fit_figarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">include_mean</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
 
         
     </div>
@@ -4565,6 +4681,9 @@ and the conditional-volatility series (original return units).</li>
 The return series.</li>
 <li><strong>cond_dist</strong> (str, optional):
 One of the eight fEGarch distribution codes (default <code>"norm"</code>, the only validated one).</li>
+<li><strong>include_mean</strong> (bool, optional):
+Fit a constant mean (default <code>True</code>). <code>False</code> fixes \( \mu = 0 \), drops it, and
+skips rescaling — the zero-mean semiparametric path on the de-scaled returns.</li>
 </ul>
 
 <h6 id="returns">Returns</h6>
@@ -4581,7 +4700,7 @@ conditional-volatility series (original return units).</li>
                     <div class="attr function">
             
         <span class="def">def</span>
-        <span class="name">fit_figjr</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
+        <span class="name">fit_figjr</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">include_mean</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
 
         
     </div>
@@ -4596,6 +4715,10 @@ conditional-volatility series (original return units).</li>
 The return series.</li>
 <li><strong>cond_dist</strong> (str, optional):
 One of the eight fEGarch distribution codes (default <code>"norm"</code>, the only validated one).</li>
+<li><strong>include_mean</strong> (bool, optional):
+Fit a constant mean (default <code>True</code>). <code>False</code> fixes the mean at 0 and drops it
+from the parameter vector — the zero-mean path the semiparametric scale stage runs
+on the de-scaled returns.</li>
 </ul>
 
 <h6 id="returns">Returns</h6>
@@ -4612,7 +4735,7 @@ and the conditional-SD series.</li>
                     <div class="attr function">
             
         <span class="def">def</span>
-        <span class="name">fit_filoggarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
+        <span class="name">fit_filoggarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">include_mean</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
 
         
     </div>
@@ -4627,6 +4750,9 @@ and the conditional-SD series.</li>
 The return series.</li>
 <li><strong>cond_dist</strong> (str, optional):
 One of the eight fEGarch distribution codes (default <code>"norm"</code>, the only validated one).</li>
+<li><strong>include_mean</strong> (bool, optional):
+Fit a constant mean (default <code>True</code>). <code>False</code> fixes \( \mu = 0 \), drops it, and
+skips rescaling — the zero-mean semiparametric path on the de-scaled returns.</li>
 </ul>
 
 <h6 id="returns">Returns</h6>
@@ -4643,7 +4769,7 @@ conditional-volatility series (original return units).</li>
                     <div class="attr function">
             
         <span class="def">def</span>
-        <span class="name">fit_fimegarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
+        <span class="name">fit_fimegarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">include_mean</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
 
         
     </div>
@@ -4658,6 +4784,10 @@ conditional-volatility series (original return units).</li>
 The return series.</li>
 <li><strong>cond_dist</strong> (str, optional):
 One of the eight fEGarch distribution codes (default <code>"norm"</code>, the only validated one).</li>
+<li><strong>include_mean</strong> (bool, optional):
+Fit a constant mean (default <code>True</code>). <code>False</code> fixes the mean at 0 and drops it
+from the parameter vector — the zero-mean path the semiparametric scale stage runs
+on the de-scaled returns.</li>
 </ul>
 
 <h6 id="returns">Returns</h6>
@@ -4674,7 +4804,7 @@ SD).</li>
                     <div class="attr function">
             
         <span class="def">def</span>
-        <span class="name">fit_fimloggarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
+        <span class="name">fit_fimloggarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">include_mean</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
 
         
     </div>
@@ -4690,6 +4820,10 @@ The return series.</li>
 <li><strong>cond_dist</strong> (str, optional):
 Conditional-distribution code (default <code>"norm"</code>, the only validated one). Non-norm needs
 <code>mean_log_modulus</code>, which is currently implemented only for the normal (deferred).</li>
+<li><strong>include_mean</strong> (bool, optional):
+Fit a constant mean (default <code>True</code>). <code>False</code> fixes the mean at 0 and drops it
+from the parameter vector — the zero-mean path the semiparametric scale stage runs
+on the de-scaled returns.</li>
 </ul>
 
 <h6 id="returns">Returns</h6>
@@ -4706,7 +4840,7 @@ SD).</li>
                     <div class="attr function">
             
         <span class="def">def</span>
-        <span class="name">fit_fitgarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
+        <span class="name">fit_fitgarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">include_mean</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
 
         
     </div>
@@ -4721,6 +4855,10 @@ SD).</li>
 The return series.</li>
 <li><strong>cond_dist</strong> (str, optional):
 One of the eight fEGarch distribution codes (default <code>"norm"</code>, the only validated one).</li>
+<li><strong>include_mean</strong> (bool, optional):
+Fit a constant mean (default <code>True</code>). <code>False</code> fixes the mean at 0 and drops it
+from the parameter vector — the zero-mean path the semiparametric scale stage runs
+on the de-scaled returns.</li>
 </ul>
 
 <h6 id="returns">Returns</h6>
@@ -4737,7 +4875,7 @@ and the conditional-SD series.</li>
                     <div class="attr function">
             
         <span class="def">def</span>
-        <span class="name">fit_garch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
+        <span class="name">fit_garch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">include_mean</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
 
         
     </div>
@@ -4752,6 +4890,11 @@ and the conditional-SD series.</li>
 The return series.</li>
 <li><strong>cond_dist</strong> (str, optional):
 One of the eight fEGarch distribution codes (default <code>"norm"</code>).</li>
+<li><strong>include_mean</strong> (bool, optional):
+Fit a constant mean \( \mu \) (default <code>True</code>). <code>False</code> fixes \( \mu = 0 \) and
+drops it from the parameter vector — the <strong>zero-mean</strong> fit the semiparametric scale stage
+runs on the de-scaled returns (whose mean is already removed). No scaling is applied then
+(the de-scaled returns are already unit-magnitude), so the estimates return in input units.</li>
 </ul>
 
 <h6 id="returns">Returns</h6>
@@ -4768,7 +4911,7 @@ conditional-volatility series.</li>
                     <div class="attr function">
             
         <span class="def">def</span>
-        <span class="name">fit_gjr</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
+        <span class="name">fit_gjr</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">include_mean</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
 
         
     </div>
@@ -4783,6 +4926,10 @@ conditional-volatility series.</li>
 The return series.</li>
 <li><strong>cond_dist</strong> (str, optional):
 One of the eight fEGarch distribution codes (default <code>"norm"</code>).</li>
+<li><strong>include_mean</strong> (bool, optional):
+Fit a constant mean (default <code>True</code>). <code>False</code> fixes the mean at 0 and drops it
+from the parameter vector — the zero-mean path the semiparametric scale stage runs
+on the de-scaled returns.</li>
 </ul>
 
 <h6 id="returns">Returns</h6>
@@ -4799,7 +4946,7 @@ per-observation AIC/BIC, and the conditional-volatility series.</li>
                     <div class="attr function">
             
         <span class="def">def</span>
-        <span class="name">fit_loggarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
+        <span class="name">fit_loggarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">include_mean</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
 
         
     </div>
@@ -4815,6 +4962,9 @@ The return series.</li>
 <li><strong>cond_dist</strong> (str, optional):
 One of the eight fEGarch distribution codes (default <code>"norm"</code>). Only <code>"norm"</code> is
 validated in this phase (see the module note on the distribution seam).</li>
+<li><strong>include_mean</strong> (bool, optional):
+Fit a constant mean (default <code>True</code>). <code>False</code> fixes \( \mu = 0 \), drops it, and
+skips rescaling — the zero-mean semiparametric path on the de-scaled returns.</li>
 </ul>
 
 <h6 id="returns">Returns</h6>
@@ -4831,7 +4981,7 @@ per-observation AIC/BIC, and the conditional-volatility series (original return 
                     <div class="attr function">
             
         <span class="def">def</span>
-        <span class="name">fit_megarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
+        <span class="name">fit_megarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">include_mean</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
 
         
     </div>
@@ -4846,6 +4996,10 @@ per-observation AIC/BIC, and the conditional-volatility series (original return 
 The return series.</li>
 <li><strong>cond_dist</strong> (str, optional):
 One of the eight fEGarch distribution codes (default <code>"norm"</code>, the only validated one).</li>
+<li><strong>include_mean</strong> (bool, optional):
+Fit a constant mean (default <code>True</code>). <code>False</code> fixes the mean at 0 and drops it
+from the parameter vector — the zero-mean path the semiparametric scale stage runs
+on the de-scaled returns.</li>
 </ul>
 
 <h6 id="returns">Returns</h6>
@@ -4861,7 +5015,7 @@ One of the eight fEGarch distribution codes (default <code>"norm"</code>, the on
                     <div class="attr function">
             
         <span class="def">def</span>
-        <span class="name">fit_mloggarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
+        <span class="name">fit_mloggarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">include_mean</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
 
         
     </div>
@@ -4876,6 +5030,10 @@ One of the eight fEGarch distribution codes (default <code>"norm"</code>, the on
 The return series.</li>
 <li><strong>cond_dist</strong> (str, optional):
 One of the eight fEGarch distribution codes (default <code>"norm"</code>, the only validated one).</li>
+<li><strong>include_mean</strong> (bool, optional):
+Fit a constant mean (default <code>True</code>). <code>False</code> fixes the mean at 0 and drops it
+from the parameter vector — the zero-mean path the semiparametric scale stage runs
+on the de-scaled returns.</li>
 </ul>
 
 <h6 id="returns">Returns</h6>
@@ -4931,7 +5089,7 @@ The bin counts for the goodness-of-fit test (default <code>(20, 30, 40, 50)</cod
                     <div class="attr function">
             
         <span class="def">def</span>
-        <span class="name">fit_tgarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
+        <span class="name">fit_tgarch</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">include_mean</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></span><span class="return-annotation">) -> <span class="n"><a href="#GarchFit">GarchFit</a></span>:</span></span>
 
         
     </div>
@@ -4946,6 +5104,10 @@ The bin counts for the goodness-of-fit test (default <code>(20, 30, 40, 50)</cod
 The return series.</li>
 <li><strong>cond_dist</strong> (str, optional):
 One of the eight fEGarch distribution codes (default <code>"norm"</code>).</li>
+<li><strong>include_mean</strong> (bool, optional):
+Fit a constant mean (default <code>True</code>). <code>False</code> fixes the mean at 0 and drops it
+from the parameter vector — the zero-mean path the semiparametric scale stage runs
+on the de-scaled returns.</li>
 </ul>
 
 <h6 id="returns">Returns</h6>
@@ -5443,7 +5605,7 @@ The kernel smoothness order — a key of <code><a href="#KERNELS">KERNELS</a></c
 bisquare, 3 triweight). Default 1.</li>
 <li><strong>bandwidth</strong> (float, optional):
 The relative bandwidth \( b \in (0, 0.5) \); the bandwidth in points is
-\( m = \lfloor n b \rfloor \). Default 0.15.</li>
+\( m = \mathrm{round}(n b) \). Default 0.15.</li>
 <li><strong>boundary</strong> ({"fixed", "knn"}, optional):
 The boundary rule: <code>"fixed"</code> (smoots <code>bb=0</code>) truncates the window; <code>"knn"</code> (smoots
 <code>bb=1</code>, the default) keeps \( 2m+1 \) nearest points.</li>
@@ -5775,8 +5937,11 @@ Burn-in samples discarded (default 500).</li>
 
 <p>Iterates the fitted recursion forward from the fitted-sample-end state, replacing each future
 news term by its expectation (the <code><a href="#predict">predict</a></code> mechanism, distinct from <code><a href="#predict_roll">predict_roll()</a></code>'s
-one-step rolling). Two families are supported, both reproducing the committed fixtures to
-machine precision:</p>
+one-step rolling). The short-memory families below, plus the <strong>long-memory FI family</strong> (FIGARCH,
+FIEGARCH, FIGJR, FITGARCH, FIAPARCH, detected by the fractional <code>d</code> and dispatched to the §34
+weight-propagation helpers -- weights extended with the horizon, observed sample pre-sample 0),
+are supported, reproducing the fixtures to machine precision (FS-skew / free-<code>delta</code> cases to
+the kappa-quadrature floor):</p>
 
 <ul>
 <li><strong>Variance-recursion GARCH(1,1)</strong> (params <code>mu, omega, alpha, beta</code>): the standard iterated
@@ -5784,6 +5949,15 @@ forecast \( \hat\sigma_{n+h}^2 = \omega + (\alpha+\beta)\hat\sigma_{n+h-1}^2 \) 
 \( h \ge 2 \) (the future \( \varepsilon_{n+h-1}^2 \to \) its expectation
 \( \hat\sigma_{n+h-1}^2 \)); \( h = 1 \) uses the realized \( \varepsilon_n \). It is
 <strong>unbiased</strong> and converges to the unconditional variance \( \omega/(1-\alpha-\beta) \).</li>
+<li><strong>APARCH family (GJR / TGARCH / APARCH)</strong> (params <code>mu, omega, phi1, beta1, gamma1, delta</code>):
+the iterated \( \sigma^\delta \) forecast :math:<code>m_h = \omega + (\phi_1\kappa + \beta_1)
+m_{h-1}</code> for \( h \ge 2 \), with the asymmetry-corrected news moment
+\( \kappa = \operatorname{E}[(|\eta| - \gamma_1\eta)^\delta] \) (full quadrature — fEGarch
+integrates the whole kernel, spec-notes §33); \( h = 1 \) uses the realized news
+\( (|\varepsilon_n| - \gamma_1\varepsilon_n)^\delta \). Report
+\( \hat\sigma = (m_h)^{1/\delta} \), the <strong>Jensen-biased plug-in</strong> fEGarch ships (for
+\( \delta \ne 2 \)), reproduced <strong>not</strong> bias-corrected. GJR (\( \delta=2 \)) and TGARCH
+(\( \delta=1 \)) are the fixed-power specializations of this path.</li>
 <li><strong>Type-I EGF (EGARCH)</strong> (params <code>mu, omega_sig, phi1, kappa, gamma</code>): iterate the
 log-variance with the future news \( g(\eta) = 0 \) (its expectation by construction),
 \( \ln\hat\sigma_{n+h}^2 = \omega + \phi_1\ln\hat\sigma_{n+h-1}^2 \) for \( h \ge 2 \)
@@ -5844,19 +6018,22 @@ integrated and MEGARCH/MLog-GARCH models is deferred until their fixtures exist)
     
             <div class="docstring"><p>No-refit rolling one-step forecast of \( \hat\sigma_t \) / \( \hat\mu_t \).</p>
 
-<p>Freezes the parameters at the training <code>fit</code> and continues the GARCH variance recursion past
-the training window over the realized test returns — equivalently, runs
-<code>~<a href="#garch_recursion">quantica.timeseries.fegarch.garch_recursion()</a></code> with the training parameters over the
-<strong>full</strong> <code>returns</code> series and keeps the last <code>n_test</code> values (the train-then-continue seed
-is machine-exact for any reasonable training seed; see the module docstring). The mean is the
-constant fitted \( \mu \) (plain GARCH), so \( \hat\mu_t \) is a constant series.</p>
+<p>Freezes the parameters at the training <code>fit</code> and continues the fitted variance recursion past
+the training window over the realized test returns — equivalently, runs the model's recursion
+with the training parameters over the <strong>full</strong> <code>returns</code> series and keeps the last <code>n_test</code>
+values (the train-then-continue seed is machine-exact for any reasonable training seed; see the
+module docstring). Supports <strong>GARCH</strong> (via
+<code>~<a href="#garch_recursion">quantica.timeseries.fegarch.garch_recursion()</a></code>) and the <strong>APARCH family</strong> — GJR / TGARCH /
+APARCH, detected by the <code>phi1, beta1, gamma1</code> parameters and dispatched by the fitted power
+\( \delta \) (spec-notes §33). The mean is the constant fitted \( \mu \) (constant-mean
+models), so \( \hat\mu_t \) is a constant series.</p>
 
 <h6 id="parameters">Parameters</h6>
 
 <ul>
 <li><strong>fit</strong> (GarchFit):
-A GARCH(1,1) fit on the <strong>training</strong> window (its <code>params</code> supply <code>mu, omega, alpha,
-beta</code> and <code>n_obs</code> the training length).</li>
+A fit on the <strong>training</strong> window — GARCH (<code>mu, omega, alpha, beta</code>) or an APARCH-family
+model (<code>mu, omega, phi1, beta1, gamma1, delta</code>); <code>n_obs</code> is the training length.</li>
 <li><strong>returns</strong> (ndarray, shape (n_train + n_test,)):
 The full return series — the training returns followed by the realized test returns.</li>
 <li><strong>n_test</strong> (int, optional):
@@ -5954,30 +6131,36 @@ whose variance recursion does not consume shape parameters).</li>
                     <div class="attr function">
             
         <span class="def">def</span>
-        <span class="name">semiparametric_fit</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s1">&#39;egarch&#39;</span><span class="p">,</span> <span class="s1">&#39;fiegarch&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="s1">&#39;egarch&#39;</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">poly_order</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>,</span><span class="param">	<span class="n">kernel_order</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>,</span><span class="param">	<span class="n">boundary_method</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s1">&#39;extend&#39;</span><span class="p">,</span> <span class="s1">&#39;shorten&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="s1">&#39;extend&#39;</span>,</span><span class="param">	<span class="n">bwidth</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span>,</span><span class="param">	<span class="n">start_pars</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></span><span class="return-annotation">) -> <span class="n"><a href="#SemiparametricFit">SemiparametricFit</a></span>:</span></span>
+        <span class="name">semiparametric_fit</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">returns</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">typing</span><span class="o">.</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">]]</span>,</span><span class="param">	<span class="o">*</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;egarch&#39;</span>,</span><span class="param">	<span class="n">cond_dist</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;norm&#39;</span>,</span><span class="param">	<span class="n">poly_order</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>,</span><span class="param">	<span class="n">kernel_order</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>,</span><span class="param">	<span class="n">boundary_method</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s1">&#39;extend&#39;</span><span class="p">,</span> <span class="s1">&#39;shorten&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="s1">&#39;extend&#39;</span>,</span><span class="param">	<span class="n">bwidth</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span></span><span class="return-annotation">) -> <span class="n"><a href="#SemiparametricFit">SemiparametricFit</a></span>:</span></span>
 
         
     </div>
     <a class="headerlink" href="#semiparametric_fit"></a>
     
-            <div class="docstring"><p>Fixed-bandwidth semiparametric EGF fit (WP171 §2.2.1, all six steps).</p>
+            <div class="docstring"><p>Fixed-bandwidth semiparametric fit for <strong>any</strong> fEGarch inner model (WP171 §2.2.1, 6 steps).</p>
 
-<p>Estimates the nonparametric scale (<code><a href="#semiparametric_scale">semiparametric_scale()</a></code>, steps 1--5, machine-exact),
-then fits a <strong>zero-mean</strong> EGF model (<code>"egarch"</code>/<code>"fiegarch"</code>) to the de-scaled returns
-\( \hat r_t \) (step 6), returning the total volatility
-\( \hat\Omega = \hat s\,\tilde\sigma \) (fEGarch's <code>sigt</code>). The parametric stage reuses the
-existing EGF recursions with the mean fixed at 0 (the mean is already \( \bar y \)), so its
-fit vector is <code>(omega_sig, phi1, kappa, gamma)</code> for EGARCH (<code>+ d</code> for FIEGARCH), <strong>no</strong>
-\( \mu \). The scale is reproduced machine-exactly; the parametric fit matches fEGarch to the
-port's established fit tolerance.</p>
+<p>Estimates the nonparametric scale (<code><a href="#semiparametric_scale">semiparametric_scale()</a></code>, steps 1--5, machine-exact and
+<strong>model-/distribution-agnostic</strong> — the empirical \( \hat C_T \) depends only on the returns
+and the local-poly trend), then fits a <strong>zero-mean</strong> inner model to the de-scaled returns
+\( \hat r_t = (y_t-\bar y)/\hat s_t \) (step 6) by dispatching to that model's validated
+<code>fit_*(..., include_mean=False)</code>, returning the total volatility
+\( \hat\Omega = \hat s\,\tilde\sigma \) (fEGarch's <code>sigt</code>). The inner stage reuses the exact
+parametric fitter with the mean fixed at 0 (the mean is already \( \bar y \)), so it inherits
+that model's ALD <code>P</code>-profiling, per-iteration centering and restart logic — the semiparametric
+fit is <strong>scale (machine-exact) ⊕ the already-validated parametric fit</strong>. Any of the 16 inner
+models (<code>_INNER_FITTERS</code>) is accepted.</p>
 
 <div class="alert note">
 
 <p><strong>Automatic bandwidth is not implemented</strong> (<code>bwidth=None</code> raises): it needs the Bühlmann
 (1996) + Feng-Heiler (2009) machinery, unavailable in <code>literature/</code>. Supply a fixed
-<code>bwidth</code> in <code>(0, 0.5)</code>. <strong>FIEGARCH is multimodal</strong> (Phase-4 weak-identification): from
-the default start the fit may land in a \( d \approx 0 \) basin; pass <code>start_pars</code> to
-target a specific basin. EGARCH is well-identified.</p>
+<code>bwidth</code> in <code>(0, 0.5)</code>. The supported conditional-distribution surface per model
+inherits the parametric fits' finding-3 drops (e.g. the Type-I EGF family drops the
+continuous-<code>df</code> <code>std</code>/<code>sstd</code>); on the near-normal de-scaled residuals the
+<code>df</code> is even more weakly identified, so the variance-recursion family's <code>std</code>/<code>sstd</code>
+fits can climb the flat <code>df</code> ridge past fEGarch's finite-<code>df</code> stall — an optimizer
+divergence, not a defect (see <code>docs/fegarch-spec-notes.md</code>). Forecasting-with-scale and
+dual-mean composition are deferred follow-ons.</p>
 
 </div>
 
@@ -5986,31 +6169,30 @@ target a specific basin. EGARCH is well-identified.</p>
 <ul>
 <li><strong>returns</strong> (ndarray, shape (n,)):
 The return series.</li>
-<li><strong>model</strong> ({"egarch", "fiegarch"}, optional):
-The parametric EGF model for the de-scaled returns. Default <code>"egarch"</code>.</li>
+<li><strong>model</strong> (str, optional):
+The inner model fit to the de-scaled returns — a key of <code>_INNER_FITTERS</code> (one of the
+16 fEGarch models). Default <code>"egarch"</code>.</li>
 <li><strong>cond_dist</strong> (str, optional):
-The conditional distribution; only <code>"norm"</code> is supported (the committed fixtures).</li>
+The conditional distribution (any the inner model's fitter accepts). Default <code>"norm"</code>.</li>
 <li><strong>poly_order, kernel_order</strong> (int, optional):
 The local-polynomial order and kernel smoothness for the scale (default 1, 1).</li>
 <li><strong>boundary_method</strong> ({"extend", "shorten"}, optional):
 The scale boundary method (default <code>"extend"</code>).</li>
 <li><strong>bwidth</strong> (float or None):
 The fixed relative bandwidth in <code>(0, 0.5)</code>; <code>None</code> raises <code>NotImplementedError</code>.</li>
-<li><strong>start_pars</strong> (sequence of float or None, optional):
-Optional start for the parametric stage; defaults to a data-driven start.</li>
 </ul>
 
 <h6 id="returns">Returns</h6>
 
 <ul>
-<li><strong>SemiparametricFit</strong>: The scale, parametric and total volatilities, and the zero-mean EGF parameters.</li>
+<li><strong>SemiparametricFit</strong>: The scale, parametric and total volatilities, and the zero-mean inner-model parameters.</li>
 </ul>
 
 <h6 id="raises">Raises</h6>
 
 <ul>
-<li><strong>NotImplementedError</strong>: If <code>bwidth</code> is <code>None</code> or <code>cond_dist</code> is not <code>"norm"</code>.</li>
-<li><strong>ValueError</strong>: If <code>model</code> is not supported.</li>
+<li><strong>NotImplementedError</strong>: If <code>bwidth</code> is <code>None</code> (automatic bandwidth selection is out of scope).</li>
+<li><strong>ValueError</strong>: If <code>model</code> is not one of the 16 supported inner models.</li>
 </ul>
 </div>
 
