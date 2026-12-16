@@ -240,7 +240,7 @@ class FilteredHistoricalSimulationVaR:
             ) from exc
 
         returns = portfolio.portfolio_returns(asset_returns) * _ARCH_SCALE
-        model = arch_model(returns, mean="Constant", vol="GARCH", p=self.p, q=self.q, dist="normal")
+        model = arch_model(returns, mean="constant", vol="garch", p=self.p, q=self.q, dist="normal")
         fit = model.fit(disp="off")
 
         # Standardised residuals (the empirical shock distribution) and the
