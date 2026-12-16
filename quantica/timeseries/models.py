@@ -54,11 +54,11 @@ def _build_model(returns: FloatArray, model: VolatilityModel):  # type: ignore[n
 
     data = np.asarray(returns, dtype=np.float64)
     if model == "GARCH":
-        return arch_model(data, mean="Constant", vol="GARCH", p=1, o=0, q=1, dist="normal")
+        return arch_model(data, mean="constant", vol="garch", p=1, o=0, q=1, dist="normal")
     if model == "GJR":
-        return arch_model(data, mean="Constant", vol="GARCH", p=1, o=1, q=1, dist="normal")
+        return arch_model(data, mean="constant", vol="garch", p=1, o=1, q=1, dist="normal")
     if model == "EGARCH":
-        return arch_model(data, mean="Constant", vol="EGARCH", p=1, o=1, q=1, dist="normal")
+        return arch_model(data, mean="constant", vol="egarch", p=1, o=1, q=1, dist="normal")
     raise ValueError(f"unknown model {model!r}")
 
 
